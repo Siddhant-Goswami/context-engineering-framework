@@ -1,0 +1,1974 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>*{margin:0}html{-webkit-text-size-adjust:100%}img{max-width:100%}</style>
+<title>100x Context Engineering Framework</title>
+</head>
+<body>
+<style>
+  :root{
+    /* 100xEngineers brand palette */
+    --brand-orange:#FF6B35; --brand-orange-hi:#FF8555; --brand-orange-dim:#FF9A6B;
+    --brand-black:#000000; --brand-white:#FFFFFF; --brand-gray:#A0A0A0;
+    --dark-1:#1A1A1A; --dark-2:#2D2D2D; --dark-3:#3D3D3D;
+
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:"Space Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+
+    /* fills are identical in both themes: brand orange, black type on top */
+    --accent-fill:var(--brand-orange); --on-accent:var(--brand-black);
+  }
+
+  /* DARK is the brand default */
+  :root, :root[data-theme="dark"]{
+    --paper:var(--brand-black); --card:var(--dark-1); --block:#0D0D0D;
+    --ink:var(--brand-white); --muted:var(--brand-gray); --faint:#6E6E6E;
+    --line:#3D3D3D; --line-strong:#565656;
+    --accent:var(--brand-orange); --accent-hi:var(--brand-orange-hi);
+    --sage:var(--accent); --sage-dark:var(--accent-hi);
+    --sage-soft:rgba(255,107,53,.14); --sage-line:rgba(255,107,53,.45);
+    --amber:var(--brand-orange-dim); --amber-soft:rgba(255,154,107,.13);
+    --think:#8A94A0; --think-soft:rgba(138,148,160,.14);
+    --hit:var(--accent); --hit-bg:rgba(255,107,53,.13);
+    --miss:#D64545; --miss-bg:rgba(214,69,69,.13);
+    --code-bg:#0D0D0D; --code-text:#E8E8E8;
+    --shadow:0 8px 28px -22px rgba(0,0,0,.9);
+  }
+
+  /* LIGHT: same brand, inverted surfaces. Orange darkens for type-on-white
+     contrast; solid orange fills keep the exact brand hue. */
+  :root[data-theme="light"]{
+    --paper:#FFFFFF; --card:#FAFAF9; --block:#F2F2F0;
+    --ink:#0A0A0A; --muted:#565656; --faint:#8A8A8A;
+    --line:rgba(0,0,0,.14); --line-strong:rgba(0,0,0,.3);
+    --accent:#C2461A; --accent-hi:#E0561F;
+    --sage:var(--accent); --sage-dark:var(--accent-hi);
+    --sage-soft:rgba(255,107,53,.12); --sage-line:rgba(194,70,26,.38);
+    --amber:#A8531C; --amber-soft:rgba(255,107,53,.10);
+    --think:#4E5A66; --think-soft:rgba(78,90,102,.10);
+    --hit:var(--accent); --hit-bg:rgba(255,107,53,.13);
+    --miss:#B3271F; --miss-bg:rgba(179,39,31,.09);
+    --code-bg:#141414; --code-text:#EDEDED;
+    --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 26px -20px rgba(0,0,0,.35);
+  }
+  html{color-scheme:dark}
+  html[data-theme="light"]{color-scheme:light}
+
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+    font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  a:hover{color:var(--accent-hi)}
+  .wrap{max-width:1200px;margin:0 auto;padding:24px 24px 96px}
+  code{font-family:var(--mono);font-size:.87em;background:var(--sage-soft);border-radius:5px;padding:.06em .35em}
+
+  .topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+  header.top{border-left:2px solid var(--accent-fill);padding-left:16px;flex:1}
+  .themebtn{flex:none;display:inline-flex;align-items:center;gap:7px;cursor:pointer;
+    font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:6px;
+    padding:7px 12px;transition:all .2s}
+  .themebtn:hover{border-color:var(--accent);color:var(--accent)}
+  .themebtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .themebtn .ticon{font-size:13px;line-height:1}
+  header.top .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:8px}
+  header.top .kicker b{color:var(--accent);font-weight:600}
+  header.top h1{font-size:clamp(26px,4vw,34px);font-weight:700;margin:0 0 8px;letter-spacing:-.02em;line-height:1.15}
+  header.top p{margin:0;color:var(--muted);max-width:820px;text-wrap:pretty}
+
+  /* stepper */
+  .stepper{display:flex;gap:6px;flex-wrap:wrap;margin:20px 0 8px}
+  .step-pill{display:flex;align-items:center;gap:8px;padding:7px 13px;border-radius:6px;
+    border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:13px;color:var(--muted);
+    transition:all .18s;user-select:none}
+  .step-pill .num{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;
+    background:var(--line);color:var(--muted);font-size:11px;font-weight:700;font-family:var(--mono)}
+  .step-pill:hover{border-color:var(--accent);color:var(--ink)}
+  .step-pill.active{border-color:var(--accent);background:var(--sage-soft);color:var(--ink)}
+  .step-pill.active .num{background:var(--accent-fill);color:var(--on-accent)}
+  .step-pill.done{color:var(--ink)}
+  .step-pill.done .num{background:var(--accent-fill);color:var(--on-accent)}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px}
+  @media (max-width:920px){.grid{grid-template-columns:1fr}}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:24px;box-shadow:var(--shadow);
+    transition:border-color .25s}
+  .card:hover{border-color:var(--line-strong)}
+  .card h2{font-size:12px;font-family:var(--mono);letter-spacing:.13em;text-transform:uppercase;
+    color:var(--faint);margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .card h3{font-size:20px;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
+  .lesson p{margin:0 0 12px;color:var(--ink);text-wrap:pretty}
+  .lesson .small{font-size:13px;color:var(--muted)}
+  .lesson ul{margin:0 0 12px;padding-left:18px}
+  .lesson li{margin-bottom:6px}
+  .anchor{border-left:2px solid var(--accent-fill);padding:10px 0 10px 16px;margin:16px 0;
+    font-style:italic;background:var(--sage-soft);border-radius:0 4px 4px 0}
+  .fail-line{border-left:2px solid var(--miss);padding:9px 0 9px 16px;margin:16px 0;
+    background:var(--miss-bg);border-radius:0 4px 4px 0}
+  .fail-line .fq{font-family:var(--mono);font-size:13px;color:var(--miss);display:block}
+  .bucket-chip{font-family:var(--mono);font-size:10px;letter-spacing:.03em;color:var(--miss);
+    border:1px dashed color-mix(in srgb,var(--miss) 55%,transparent);border-radius:4px;padding:2px 8px;
+    text-transform:none;white-space:nowrap}
+  .tag-chip{font-family:var(--mono);font-size:10px;letter-spacing:.03em;color:var(--accent);
+    border:1px solid var(--sage-line);background:var(--sage-soft);border-radius:4px;padding:2px 8px;white-space:nowrap}
+
+  /* the app frame */
+  .sageapp{border:1px solid var(--line);border-radius:8px;background:var(--block);padding:16px;position:relative}
+  .sageapp .gtitle{font-size:16px;font-weight:650;margin:2px 2px 12px}
+  .glabel{font-size:12px;font-weight:600;color:var(--muted);margin:0 2px 5px;display:flex;align-items:center;gap:6px;
+    font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em}
+  .gblock{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:12px;overflow:hidden}
+  textarea.gin,input.gin{width:100%;border:none;outline:none;resize:vertical;padding:10px 12px;
+    font-family:var(--sans);font-size:15px;color:var(--ink);background:transparent}
+  textarea.gin{min-height:56px}
+  .gbtns{display:flex;gap:10px;margin-top:2px;flex-wrap:wrap;align-items:center}
+  .btn{border-radius:6px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;letter-spacing:.03em;
+    font-family:var(--sans);border:1px solid var(--line-strong);background:transparent;color:var(--ink);transition:all .2s}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--on-accent)}
+  .btn.primary:hover{background:var(--brand-orange-hi);border-color:var(--brand-orange-hi);color:var(--on-accent)}
+  .btn.small{padding:5px 11px;font-size:12.5px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .chiprow{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}
+  .chip{font-family:var(--mono);font-size:12px;padding:4px 10px;border-radius:5px;border:1px solid var(--line);
+    background:var(--card);color:var(--muted);cursor:pointer;transition:all .2s}
+  .chip:hover{border-color:var(--accent);color:var(--accent)}
+  .gfoot{margin-top:10px;text-align:center;font-size:11px;color:var(--faint);font-family:var(--mono)}
+
+  /* results */
+  .results{display:flex;flex-direction:column;gap:8px}
+  .rdoc{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--card)}
+  .rdoc.hit{border-color:var(--sage-line);background:var(--hit-bg)}
+  .rdoc .rt{font-weight:640;font-size:13.5px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+  .rdoc .rs{font-family:var(--mono);font-size:11px;color:var(--sage);margin-left:auto;white-space:nowrap}
+  .rdoc .rm{font-family:var(--mono);font-size:10px;color:var(--faint)}
+  .rdoc .rx{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .rdoc mark{background:color-mix(in srgb,var(--sage) 30%,transparent);color:var(--ink);border-radius:3px;padding:0 2px}
+  .noresult{border:1px dashed var(--miss);border-radius:8px;padding:12px;color:var(--miss);
+    font-family:var(--mono);font-size:13px;background:var(--miss-bg)}
+
+  /* behind the scenes */
+  .bts{margin-top:14px}
+  .btslabel{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+  .pre{background:var(--code-bg);color:var(--code-text);border-radius:8px;padding:11px 12px;
+    font-family:var(--mono);font-size:12px;line-height:1.55;white-space:pre-wrap;word-break:break-word;
+    max-height:260px;overflow:auto;margin:0}
+  .pre .dim{opacity:.55}
+
+  /* toggle switch */
+  .switchrow{display:flex;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+  .switch{position:relative;width:44px;height:24px;flex:none;cursor:pointer}
+  .switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer}
+  .switch .track{position:absolute;inset:0;background:var(--line-strong);border-radius:20px;transition:background .2s}
+  .switch .knob{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;
+    transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .switch input:checked ~ .track{background:var(--accent-fill)}
+  .switch input:checked ~ .knob{left:23px}
+  .switch input:focus-visible ~ .track{outline:2px solid var(--accent);outline-offset:2px}
+  .switchrow .slab{font-size:13px;font-weight:600}
+  .switchrow .ssub{font-size:12px;color:var(--muted)}
+
+  /* chunk view */
+  .chunkdoc{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:10px 12px;
+    font-size:12.5px;line-height:1.6;max-height:300px;overflow:auto}
+  .chunkdoc .ch{display:block;border-left:3px solid var(--sage-line);padding:6px 8px;margin:7px 0;border-radius:0 6px 6px 0;background:var(--block)}
+  .chunkdoc .ch .cid{font-family:var(--mono);font-size:10px;color:var(--sage);display:block;margin-bottom:2px}
+  .chunkdoc .ch.bad{border-left-color:var(--miss)}
+  .chunkdoc .ch.bad .cid{color:var(--miss)}
+  .chunkdoc .cut{background:var(--miss-bg);color:var(--miss);border-radius:3px;padding:0 2px;font-weight:600}
+  .passport-add{color:var(--sage);font-style:italic}
+
+  /* fusion table */
+  .fuse2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  @media (max-width:520px){.fuse2{grid-template-columns:1fr}}
+  .flist h4{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0 0 6px}
+  .flist ol{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+  .flist li{border:1px solid var(--line);border-radius:7px;padding:5px 9px;font-size:12.5px;background:var(--card);
+    display:flex;gap:8px;align-items:baseline}
+  .flist li .rank{font-family:var(--mono);font-size:11px;color:var(--faint);flex:none}
+  .flist li.star{border-color:var(--amber);background:var(--amber-soft)}
+  table.rrf{width:100%;border-collapse:collapse;font-size:12px;font-family:var(--mono)}
+  table.rrf th{text-align:left;color:var(--faint);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line-strong);
+    font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+  table.rrf td{padding:4px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  table.rrf tr.win td{color:var(--sage);font-weight:700}
+
+  /* rerank */
+  .cands{display:flex;flex-direction:column;gap:6px}
+  .cand{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);display:flex;gap:9px;align-items:flex-start}
+  .cand .pos{font-family:var(--mono);font-size:11px;color:var(--faint);flex:none;width:20px;padding-top:2px}
+  .cand .ctext{font-size:12.5px;flex:1}
+  .cand .updown{display:flex;flex-direction:column;gap:2px;flex:none}
+  .cand .updown button{border:1px solid var(--line);background:var(--block);border-radius:5px;cursor:pointer;
+    font-size:10px;line-height:1;padding:3px 6px;color:var(--muted)}
+  .cand .updown button:hover{border-color:var(--sage);color:var(--sage)}
+  .cand .ce{font-family:var(--mono);font-size:11px;color:var(--amber);flex:none;padding-top:2px;min-width:52px;text-align:right}
+  .cand.answer{border-color:var(--sage-line);background:var(--hit-bg)}
+  .costnote{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .costbox{flex:1;min-width:180px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px}
+  .costbox b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:3px}
+  .costbox.badc{border-color:var(--miss);color:var(--miss)}
+  .costbox.goodc{border-color:var(--sage-line);color:var(--sage)}
+
+  /* graph */
+  .gsvgwrap{border:1px solid var(--line);border-radius:8px;background:var(--card);overflow-x:auto}
+  .gsvgwrap svg{display:block;min-width:430px;width:100%;height:auto}
+  .gnode{cursor:pointer}
+  .gnode circle{fill:var(--block);stroke:var(--line-strong);stroke-width:1.5;transition:all .25s}
+  .gnode text{font-family:var(--mono);font-size:10px;fill:var(--ink);text-anchor:middle;pointer-events:none}
+  .gnode.seed circle{fill:var(--accent-fill);stroke:var(--accent-fill)}
+  .gnode.seed text{fill:var(--on-accent)}
+  .gnode.hop1 circle{fill:var(--hit-bg);stroke:var(--sage)}
+  .gnode.hop2 circle{fill:var(--amber-soft);stroke:var(--amber)}
+  .gedge{stroke:var(--line-strong);stroke-width:1.2;fill:none;transition:all .25s;marker-end:url(#arr)}
+  .gedge.glow{stroke:var(--sage);stroke-width:2.2}
+  .gedge.glow2{stroke:var(--amber);stroke-width:2}
+
+  /* loop */
+  .hoplog{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+  .hop{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--card);font-size:12.5px}
+  .hop .hq{font-family:var(--mono);font-size:12px;color:var(--sage)}
+  .hop .hf{margin-top:4px}
+  .hop .hr{margin-top:4px;color:var(--amber);font-style:italic}
+  .invoice{font-family:var(--mono);font-size:12px;border:1px solid var(--amber);background:var(--amber-soft);
+    color:var(--amber);border-radius:8px;padding:6px 10px;display:inline-block}
+
+  /* router */
+  .rq{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--card);margin-bottom:8px}
+  .rq .qq{font-size:13px;font-weight:600;margin-bottom:6px}
+  .rq .opts{display:flex;gap:6px;flex-wrap:wrap}
+  .rq .opts button{font-family:var(--mono);font-size:11.5px;padding:4px 10px;border-radius:6px;
+    border:1px solid var(--line);background:var(--block);color:var(--muted);cursor:pointer}
+  .rq .opts button:hover{border-color:var(--sage)}
+  .rq .opts button.sel{border-color:var(--think);color:var(--think);background:var(--think-soft)}
+  .rq .opts button.good{border-color:var(--sage);color:var(--sage);background:var(--hit-bg)}
+  .rq .opts button.bad{border-color:var(--miss);color:var(--miss);background:var(--miss-bg)}
+  .rq .verdict{font-size:11.5px;margin-top:5px;font-family:var(--mono);display:none}
+
+  /* grounding */
+  .gr-src{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;background:var(--card);margin-bottom:8px;transition:all .2s}
+  .gr-src .st{font-family:var(--mono);font-size:10px;color:var(--sage);margin-bottom:2px}
+  .gr-src.lit{border-color:var(--sage);background:var(--hit-bg)}
+  .gr-ans{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);font-size:13.5px;line-height:1.7}
+  .sent{cursor:pointer;border-radius:4px;padding:1px 3px;transition:background .15s}
+  .sent:hover{background:var(--sage-soft)}
+  .sent.flagged{background:var(--miss-bg);color:var(--miss);text-decoration:line-through}
+  .sent.confirm-good{background:var(--hit-bg)}
+  .sent.confirm-bad{background:var(--miss-bg);outline:1px dashed var(--miss)}
+
+  /* evals game */
+  .toggles{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}
+  .tg{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:6px;padding:9px 12px;background:var(--card);transition:border-color .2s}
+  .tg:hover{border-color:var(--line-strong)}
+  .tg .tinfo{flex:1}
+  .tg .tname{font-size:13px;font-weight:640}
+  .tg .tsub{font-size:11.5px;color:var(--muted)}
+  .tg .tcost{font-family:var(--mono);font-size:11px;white-space:nowrap}
+  .tg .tcost.free{color:var(--sage)} .tg .tcost.paid{color:var(--amber)}
+  .meter{margin-bottom:9px}
+  .meter .mlab{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:3px}
+  .meter .mlab b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .mbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;position:relative}
+  .mbar > i{display:block;height:100%;border-radius:5px;background:var(--accent-fill);transition:width .4s ease}
+  .mbar.overall{height:14px}
+  .mbar .target{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+  .spend{font-family:var(--mono);font-size:12.5px;margin-top:8px}
+  .spend b{color:var(--amber)}
+
+  .navrow{display:flex;justify-content:space-between;margin-top:18px;gap:10px}
+  .note{font-size:13px;background:var(--amber-soft);border:1px solid var(--amber);border-radius:8px;
+    padding:9px 12px;color:var(--amber);margin:12px 0}
+  .honest{font-size:11.5px;color:var(--faint);margin-top:10px;font-style:italic}
+
+  /* bucket legend */
+  .legend{margin:12px 0 2px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+  .legend summary{cursor:pointer;padding:9px 14px;font-family:var(--mono);font-size:11px;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--muted);user-select:none}
+  .legend summary::marker{color:var(--accent)}
+  .legend[open] summary{border-bottom:1px solid var(--line)}
+  .legend-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:8px;padding:12px 14px 14px}
+  .legend-grid > div{border-left:3px solid var(--sage-line);padding:2px 0 2px 10px;color:var(--muted);font-size:12.5px}
+  .legend-grid b{display:block;color:var(--accent);font-family:var(--mono);font-size:11px;
+    text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+
+  /* chooser + field guide + receipt */
+  table.uc{width:100%;border-collapse:collapse;font-size:12px}
+  table.uc th{text-align:left;color:var(--faint);font-weight:600;padding:5px 7px;border-bottom:1px solid var(--line-strong);
+    font-size:10px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em}
+  table.uc td{padding:6px 7px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--muted)}
+  table.uc td:first-child{font-weight:600;color:var(--ink)}
+  ol.fw{margin:0 0 12px;padding-left:20px}
+  ol.fw li{margin-bottom:7px}
+
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--code-bg);color:var(--code-text);padding:12px 18px;border-radius:6px;font-size:14px;
+    opacity:0;transition:all .3s;pointer-events:none;z-index:50;max-width:90vw;
+    border:1px solid rgba(255,255,255,.12);border-left:2px solid var(--accent-fill)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .hidden{display:none !important}
+  .foot-note{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);
+    font-family:var(--mono);font-size:11.5px;color:var(--faint);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  @media (prefers-reduced-motion:reduce){ *{transition:none !important;animation:none !important} }
+</style>
+
+
+<style>
+  /* ── combined-lecture additions ─────────────────────────── */
+  .step-break{flex-basis:100%;height:0;margin:0;padding:0}
+  .step-plabel{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--faint);align-self:center;padding:2px 6px 2px 0;user-select:none}
+
+  /* stack rows (m3, b1) */
+  .stackrow{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;
+    background:var(--card);padding:9px 12px;margin-bottom:7px}
+  .stackrow .lb{font-family:var(--mono);font-size:11px;font-weight:700;background:var(--accent-fill);
+    color:var(--on-accent);border-radius:5px;padding:2px 8px;flex:none;margin-top:2px}
+  .stackrow .cost{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--amber);
+    text-align:right;white-space:nowrap;flex:none;padding-top:2px}
+  .stackrow.hot{border-color:var(--sage-line);background:var(--sage-soft)}
+
+  /* C AND B truth table (m3) */
+  .tt{display:grid;grid-template-columns:96px 1fr 1fr;gap:6px;font-size:12.5px;margin:12px 0}
+  .tt .h{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--faint);display:flex;align-items:center}
+  .tt .cell{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--card)}
+  .tt .ok{border-color:#22c55e;background:rgba(34,197,94,.10)}
+  .tt .rag{border-color:var(--sage-line);background:var(--sage-soft)}
+  @media (max-width:520px){.tt{grid-template-columns:70px 1fr 1fr;font-size:11.5px}}
+
+  /* four big buckets (m2) */
+  .bigbuckets{display:flex;flex-direction:column;gap:9px}
+  .bigbuckets > div{border-left:3px solid var(--sage-line);padding:2px 0 2px 10px}
+  .bigbuckets b{color:var(--accent);font-family:var(--mono);font-size:11px;text-transform:uppercase;
+    letter-spacing:.05em;display:block;margin-bottom:1px}
+
+  /* the opened L3 box (b1) */
+  .l3open{border:1px solid var(--sage-line);border-radius:8px;background:var(--sage-soft);padding:10px 12px;margin-bottom:7px}
+  .l3open .l3head{display:flex;gap:10px;align-items:baseline;margin-bottom:2px}
+  .l3open .l3head .lb{font-family:var(--mono);font-size:11px;font-weight:700;background:var(--accent-fill);
+    color:var(--on-accent);border-radius:5px;padding:2px 8px;flex:none}
+  .l3open .stage{margin:9px 0 0}
+  .l3open .stlab{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:4px}
+  .exchips{display:flex;gap:6px;flex-wrap:wrap}
+  .exchip{font-family:var(--mono);font-size:11px;padding:4px 9px;border-radius:5px;border:1px solid var(--line-strong);
+    background:var(--card);color:var(--ink);cursor:pointer;transition:all .18s;user-select:none}
+  .exchip:hover{border-color:var(--accent);color:var(--accent)}
+  .exchip b{color:var(--accent);font-weight:700;margin-right:4px}
+  .crosswire{font-family:var(--mono);font-size:10px;color:var(--amber);margin-left:4px}
+
+  .byline{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
+  .byline b{color:var(--accent);font-weight:600}
+</style>
+
+<div class="wrap">
+
+<div class="topbar">
+<header class="top">
+  <div class="kicker"><b>100xEngineers</b> · Context Engineering → Advanced RAG · one progressive lecture lab</div>
+  <h1>100x Context Engineering Framework</h1>
+  <div class="byline">Siddhant Goswami · Co-Founder and CTO, 100xEngineers</div>
+  <p>Part 1 derives the decision framework: four failure buckets, four layers, one loop that decides what you buy and when. The bridge then opens the L3 box, and twelve hands-on exercises run every part of Sage’s retrieval brain (our student support bot) <strong>right here on this page</strong>: no code, no API keys, same lab for everyone. Each exercise starts with a query that fails, and you derive the fix by doing it.</p>
+</header>
+<button class="themebtn" id="themeBtn" type="button" aria-pressed="false" title="Switch between dark and light">
+  <span class="ticon" id="themeIcon" aria-hidden="true">☀</span><span id="themeLabel">Light</span>
+</button>
+</div>
+
+<div class="stepper" id="stepper"></div>
+
+<details class="legend" id="bucketLegend">
+  <summary>The seven retrieval buckets · the fine structure of the map’s bucket 3</summary>
+  <div class="legend-grid">
+    <div style="grid-column:1/-1;border-left-color:var(--accent-fill)"><b>where these sit on the map</b>These seven are what Part 1’s bucket 3 (the scale gap) splits into once you step inside L3. Same diagnosis discipline, finer instrument.</div>
+    <div><b>1 · vocabulary gap</b>the student and the corpus mean the same thing and share no letters</div>
+    <div><b>2 · bad search key</b>the query is vague, rambling, or phrased in words the corpus never uses</div>
+    <div><b>3 · orphaned chunk</b>a retrieved chunk lost its document, section, and address at ingestion</div>
+    <div><b>4 · right chunk, wrong rank</b>the answer came back, but below what the generator actually reads</div>
+    <div><b>5 · needs a second search</b>the first result only reveals what to search next; one pass can never close it</div>
+    <div><b>6 · relationship, not passage</b>the answer lives across documents, in the edges, inside no single chunk</div>
+    <div><b>7 · dirty corpus</b>ingestion sliced or polluted the chunks before any search ever ran</div>
+  </div>
+</details>
+
+
+<!-- ═══════════════ PART 1 · M1 · THE FAILURE + THE MAP ═══════════════ -->
+<section class="ex" id="m1">
+<div class="grid">
+  <div class="card lesson">
+    <h2>The Map · 1 of 4</h2>
+    <h3>Confident, fluent, completely wrong</h3>
+    <div class="fail-line"><span class="fq">&#10007; "Which track should I choose at 100xEngineers?"</span></div>
+    <p>Ask a base model and it names tracks, compares them, recommends one. <strong>It is guessing.</strong>
+      The real track details were never in its training data. This is a supply problem, not an intelligence
+      problem: <strong>the information was never in the room.</strong></p>
+    <p>So the first question is never "which technique?". It is:</p>
+    <div class="anchor">Can the model already answer correctly, <strong>without</strong> extra context?
+      If yes, stop. Do not solve a problem that does not exist.</div>
+    <p class="small">Every technique in this lecture costs money, latency, and maintenance. The map on the
+      right is one procedure that decides which layer to buy, when, and how you will know it worked.
+      Part 1 derives every box; the twelve exercises that follow open the <strong>L3 box</strong> from the inside.</p>
+  </div>
+  <div>
+    <div class="card">
+      <h2>The whole framework on one screen</h2>
+      <svg viewBox="0 0 940 640" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font-family:var(--sans)" role="img" aria-label="Decision flowchart for context engineering">
+        <defs>
+          <marker id="arrM" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent)"/>
+          </marker>
+          <marker id="arrMd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--faint)"/>
+          </marker>
+        </defs>
+        <rect x="280" y="16" width="380" height="56" rx="10" fill="var(--card)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="470" y="39" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">Can the base model already</text>
+        <text x="470" y="59" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">answer correctly?</text>
+        <rect x="740" y="16" width="180" height="56" rx="10" fill="rgba(34,197,94,0.1)" stroke="#22c55e" stroke-width="2"/>
+        <text x="830" y="49" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">L0 &#183; ship it. Stop.</text>
+        <line x1="660" y1="44" x2="738" y2="44" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrM)"/>
+        <text x="699" y="36" text-anchor="middle" font-size="12" font-family="var(--mono)" fill="var(--accent)">yes</text>
+        <line x1="470" y1="72" x2="470" y2="122" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrM)"/>
+        <text x="454" y="102" text-anchor="end" font-size="12" font-family="var(--mono)" fill="var(--accent)">no</text>
+        <rect x="300" y="124" width="340" height="52" rx="10" fill="var(--block)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="470" y="146" text-anchor="middle" font-size="14.5" font-weight="500" fill="var(--ink)">Golden set: sort failures</text>
+        <text x="470" y="165" text-anchor="middle" font-size="14.5" font-weight="500" fill="var(--ink)">into the four buckets</text>
+        <line x1="470" y1="176" x2="470" y2="226" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrM)"/>
+        <rect x="290" y="228" width="360" height="52" rx="10" fill="var(--card)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="470" y="250" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">Missing information:</text>
+        <text x="470" y="269" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">static or dynamic?</text>
+        <line x1="650" y1="254" x2="728" y2="254" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrM)"/>
+        <text x="689" y="246" text-anchor="middle" font-size="12" font-family="var(--mono)" fill="var(--accent)">dynamic</text>
+        <rect x="730" y="228" width="180" height="52" rx="10" fill="var(--block)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="820" y="259" text-anchor="middle" font-size="14.5" font-weight="500" fill="var(--ink)">L2 &#183; tool calling</text>
+        <path d="M 820 280 L 820 368 L 652 368" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrM)"/>
+        <text x="836" y="330" font-size="12" font-family="var(--mono)" fill="var(--faint)">tool</text>
+        <text x="836" y="346" font-size="12" font-family="var(--mono)" fill="var(--faint)">output</text>
+        <line x1="470" y1="280" x2="470" y2="338" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrM)"/>
+        <text x="454" y="314" text-anchor="end" font-size="12" font-family="var(--mono)" fill="var(--accent)">static</text>
+        <rect x="290" y="340" width="360" height="56" rx="10" fill="var(--card)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="470" y="363" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">Fits C.W. (context window)</text>
+        <text x="470" y="383" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">AND B. (token budget)?</text>
+        <path d="M 380 396 L 225 396 L 225 450" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrM)"/>
+        <text x="290" y="418" text-anchor="middle" font-size="12" font-family="var(--mono)" fill="var(--accent)">yes</text>
+        <rect x="70" y="452" width="310" height="56" rx="10" fill="rgba(34,197,94,0.1)" stroke="#22c55e" stroke-width="2"/>
+        <text x="225" y="475" text-anchor="middle" font-size="14.5" font-weight="700" fill="var(--ink)">Send directly</text>
+        <text x="225" y="494" text-anchor="middle" font-size="13" fill="var(--muted)">L1 in-context, or the full tool output</text>
+        <path d="M 560 396 L 725 396 L 725 450" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrM)"/>
+        <text x="650" y="418" text-anchor="middle" font-size="12" font-family="var(--mono)" fill="var(--accent)">no</text>
+        <rect x="570" y="452" width="310" height="56" rx="10" fill="var(--sage-soft)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="725" y="475" text-anchor="middle" font-size="14.5" font-weight="700" fill="var(--ink)">L3 &#183; RAG</text>
+        <text x="725" y="494" text-anchor="middle" font-size="13" fill="var(--muted)">retrieve only what earns the window</text>
+        <path d="M 225 508 L 225 582 L 298 582" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrM)"/>
+        <path d="M 725 508 L 725 582 L 642 582" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrM)"/>
+        <rect x="300" y="556" width="340" height="52" rx="10" fill="var(--block)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="470" y="587" text-anchor="middle" font-size="14.5" font-weight="500" fill="var(--ink)">Re-run the golden set</text>
+        <line x1="470" y1="556" x2="470" y2="536" stroke="#22c55e" stroke-width="2"/>
+        <text x="470" y="526" text-anchor="middle" font-size="12" font-family="var(--mono)" fill="#22c55e">passes &#183; stop</text>
+        <path d="M 300 570 L 40 570 L 40 150 L 296 150" fill="none" stroke="var(--faint)" stroke-width="2" stroke-dasharray="6 6" marker-end="url(#arrMd)"/>
+        <text x="52" y="356" font-size="12" font-family="var(--mono)" fill="var(--faint)" transform="rotate(-90 52 356)">fails &#183; diagnose the next bucket</text>
+      </svg>
+      <p class="small" style="margin-top:10px;color:var(--muted)">One green exit at every level, and one loop.
+        Everything below derives each box; by Exercise 12 you will not need the chart.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════ PART 1 · M2 · GOLDEN SET + FOUR BUCKETS ═══════════════ -->
+<section class="ex hidden" id="m2">
+<div class="grid">
+  <div class="card lesson">
+    <h2>The Map · 2 of 4</h2>
+    <h3>The golden set is the referee</h3>
+    <p>Write down real user questions. For each, record: <strong>expected answer, current answer,
+      missing information, why it fails</strong>.</p>
+    <div class="anchor">This is not a checkbox you file away. You re-run it after <strong>every</strong>
+      layer you add. The failing subset is your roadmap; a passing score is your stop condition.</div>
+    <p>Without it, every architecture decision is "it seems better", the sentence that has burned more
+      budgets than any bug. You will meet that sentence again in Exercise 11, inside RAG, wearing the
+      same disguise.</p>
+  </div>
+  <div>
+    <div class="card lesson">
+      <h2>The diagnosis &#183; four buckets</h2>
+      <p>Every golden-set failure lands in one of four buckets, and each bucket names exactly one fix.
+        Diagnosis becomes mechanical, not vibes.</p>
+      <div class="bigbuckets">
+        <div><b>1 &#183; knowledge gap</b><span class="small">Stable facts never published: tracks, policies,
+          internal docs. <strong>Fix: in-context.</strong></span></div>
+        <div><b>2 &#183; freshness gap</b><span class="small">Changes between requests: weather, order status,
+          inventory. <strong>Fix: tool calling.</strong></span></div>
+        <div><b>3 &#183; scale gap</b><span class="small">The information exists but you cannot afford to send
+          all of it, every time. <strong>Fix: RAG.</strong></span></div>
+        <div><b>4 &#183; behaviour gap</b><span class="small">Right knowledge, wrong format or reasoning style.
+          <strong>Fix: instructions and few-shot examples.</strong></span></div>
+      </div>
+      <p class="small" style="margin-top:12px">Hold on to bucket 3. The twelve exercises of this lab live
+        entirely inside it, and bucket 4 will make one surprise return at generation time.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════ PART 1 · M3 · THE STACK + THE RULE ═══════════════ -->
+<section class="ex hidden" id="m3">
+<div class="grid">
+  <div class="card lesson">
+    <h2>The Map · 3 of 4</h2>
+    <h3>Four layers, and the cost of each</h3>
+    <p>Each layer costs more to build, run, and maintain than the one below. You add a layer only when a
+      bucket forces you to.</p>
+    <div class="stackrow"><span class="lb">L0</span><div><strong>Base model</strong><br>
+      <span class="small">Training knowledge alone: "What is an API?"</span></div>
+      <div class="cost">free</div></div>
+    <div class="stackrow"><span class="lb">L1</span><div><strong>In-context: put it in the room</strong><br>
+      <span class="small">Static docs, instructions, few-shot examples in the prompt. Closes buckets 1 and 4.
+      One page of track info turns the hallucinated recommendation into a correct answer. Use when the
+      information is static, small, and reusable: the token cost repeats on every request, fine for one page,
+      ruinous for a thousand.</span></div>
+      <div class="cost">prompt tokens<br>per request</div></div>
+    <div class="stackrow"><span class="lb">L2</span><div><strong>Tools: fetch it at request time</strong><br>
+      <span class="small">"Weather right now?" cannot live in a system prompt; it is stale the moment you save
+      the file. Closes bucket 2. But "hourly weather for ten years, analyse the patterns" breaks it: the API
+      can return millions of records, the model cannot receive them. The tool did its job; the failure is the
+      handoff. Which forces the next question: how much should the tool return?</span></div>
+      <div class="cost">API calls<br>+ latency</div></div>
+    <div class="stackrow hot"><span class="lb">L3</span><div><strong>RAG: a bouncer for the context window</strong><br>
+      <span class="small">Not a way to access information; tools already do that. A <strong>selection
+      strategy</strong>: which few pieces of a large base deserve the window for this question. Closes
+      bucket 3. Chunking and indexing are paid once, at indexing time; sending everything is paid on every
+      query, forever. That trade is the whole business case.</span></div>
+      <div class="cost">infrastructure<br>+ indexing</div></div>
+    <div class="anchor">Start with the cheapest layer that passes your golden set. Small corpus that fits
+      comfortably? Load the whole thing. <strong>The best RAG is no RAG.</strong></div>
+  </div>
+  <div>
+    <div class="card lesson">
+      <h2>The rule &#183; send directly only when C.W. AND B.</h2>
+      <p><strong>C.W. (Context Window):</strong> it fits, the hard ceiling.
+        <strong>B. (Budget):</strong> it is reasonable to send <em>on every request, forever</em>,
+        the economic ceiling. Fitting is not the same as affordable.</p>
+      <div class="tt">
+        <div class="h"></div><div class="h">B.: yes</div><div class="h">B.: no</div>
+        <div class="h">C.W.: yes</div>
+        <div class="cell ok"><strong>Send it directly.</strong> In-context for static, full tool output for dynamic.</div>
+        <div class="cell rag"><strong>Retrieve.</strong> Fits, but too expensive to repeat.</div>
+        <div class="h">C.W.: no</div>
+        <div class="cell rag"><strong>Retrieve.</strong> Affordable, but physically will not fit.</div>
+        <div class="cell rag"><strong>Retrieve, no debate.</strong> Too big and too expensive.</div>
+      </div>
+      <p>One green cell, three orange. RAG is not the modern default; it is what you buy when
+        <strong>either</strong> constraint fails.</p>
+      <p class="small">And RAG is not a rival to tools. In production it usually <em>is</em> a tool:
+        <code>search_knowledge_base</code>. Tools are how the model reaches a capability; RAG is how it
+        selects. Keep that sentence; Exercise 8 turns it into architecture.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════ PART 1 · M4 · YOU ARE THE ROUTER ═══════════════ -->
+<section class="ex hidden" id="m4">
+<div class="grid">
+  <div class="card lesson">
+    <h2>The Map · 4 of 4</h2>
+    <h3>You are the router</h3>
+    <p>Route the four queries on the right to the <strong>cheapest layer that can pass</strong>.
+      Overspending is a failure too: a layer the eval never demanded is pure cost.</p>
+    <p>Then notice the shape of what you just did. The map is not a tree you walk once. It is a loop you run:</p>
+    <div class="anchor"><strong>1 &#183; Measure</strong>: run the golden set on what you have &#8594;
+      <strong>2 &#183; Diagnose</strong>: sort failures into the four buckets &#8594;
+      <strong>3 &#183; Add one layer</strong>: exactly the one the biggest bucket names &#8594;
+      <strong>4 &#183; Re-measure</strong>: stop when the eval passes.</div>
+    <p>One layer per iteration, so you always know which change moved the number. The failing subset is
+      always the roadmap.</p>
+    <div class="note">The anti-pattern: buying embeddings or a vector database because they are modern,
+      before a single golden pair exists.</div>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Your app &#183; route the queue</h2>
+      <div class="sageapp">
+        <div class="gtitle">Four queries, four layers</div>
+        <div id="mqlist"></div>
+        <div class="gbtns" style="margin-top:10px">
+          <button class="btn primary" id="mqcheck">Check my routing</button>
+          <span class="gfoot" id="mqscore" style="margin:0;text-align:left"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════ THE BRIDGE · B1 · OPENING THE L3 BOX ═══════════════ -->
+<section class="ex hidden" id="b1">
+<div class="grid">
+  <div class="card lesson">
+    <h2>The Bridge</h2>
+    <h3>Opening the L3 box</h3>
+    <p>The map hands L3 one job in six words: <em>retrieve only what earns the window</em>. Part 1 treats
+      that as a single box you buy once. It is not. Step inside and retrieval fails in seven distinct ways,
+      and those seven are this page's bucket legend at the top.</p>
+    <div class="anchor">The seven retrieval buckets are the fine structure of bucket 3. Zoom into the scale
+      gap and it splits, the way a spectral line splits under a stronger instrument.</div>
+    <p>The procedure does not change; only the nouns do. Golden set becomes golden pairs. Four buckets
+      become seven. A layer becomes a rung. "The eval passes" becomes a recall target. Same loop, one
+      level down.</p>
+    <p>Three wires cross levels. Watch for them:</p>
+    <ul>
+      <li><strong>Exercise 8</strong> is L2's tool-calling loop pointed at your own corpus. The stack closes
+        into a circle: retrieval becomes a tool, <code>search_knowledge_base</code>, exactly as promised.</li>
+      <li><strong>Exercise 10</strong> is bucket 4 resurfacing at generation time. Grounding is the behaviour
+        fix applied to the G in RAG: answer only from context, and permission to say "I don't know".</li>
+      <li><strong>Exercises 9, 11 and 12</strong> are the map itself, re-instantiated inside L3: a router,
+        a golden set, a build order. If Part 1 felt familiar there, it should.</li>
+    </ul>
+    <p class="small">Every exercise header from here carries a tag placing it on the map. Lose the plot,
+      and the picture on the right resets it: every chip is clickable and jumps straight to its exercise.</p>
+  </div>
+  <div>
+    <div class="card lesson">
+      <h2>Where the twelve exercises sit on the map</h2>
+      <div class="stackrow"><span class="lb">L0</span><div><span class="small"><strong>Base model</strong> &#183; ship it if it already passes</span></div></div>
+      <div class="stackrow"><span class="lb">L1</span><div><span class="small"><strong>In-context</strong> &#183; small corpus? load the whole thing, stop here</span></div></div>
+      <div class="stackrow"><span class="lb">L2</span><div><span class="small"><strong>Tool calling</strong> &#183; live data at request time</span>
+        <span class="crosswire">&#8592; Exercise 8 returns here</span></div></div>
+      <div class="l3open">
+        <div class="l3head"><span class="lb">L3</span><strong>RAG, opened</strong>
+          <span class="small" style="margin-left:auto">ingest &#8594; retrieve &#8594; rank &#8594; ground</span></div>
+        <div class="stage"><div class="stlab">ingest &#183; paid once, at indexing time</div>
+          <div class="exchips"><span class="exchip" data-goto="7"><b>3</b>chunks &amp; passports</span></div></div>
+        <div class="stage"><div class="stlab">the query side &#183; fix the key before you search</div>
+          <div class="exchips">
+            <span class="exchip" data-goto="6"><b>2</b>meaning mode (embeddings)</span>
+            <span class="exchip" data-goto="9"><b>5</b>rewrite + HyDE</span></div></div>
+        <div class="stage"><div class="stlab">retrieve wide &amp; cheap</div>
+          <div class="exchips">
+            <span class="exchip" data-goto="5"><b>1</b>the floor (BM25)</span>
+            <span class="exchip" data-goto="8"><b>4</b>fusion (RRF)</span></div></div>
+        <div class="stage"><div class="stlab">judge narrow &amp; expensive</div>
+          <div class="exchips"><span class="exchip" data-goto="10"><b>6</b>rerank (cross-encoder)</span></div></div>
+        <div class="stage"><div class="stlab">beyond similarity &#183; edges and loops</div>
+          <div class="exchips">
+            <span class="exchip" data-goto="11"><b>7</b>the graph</span>
+            <span class="exchip" data-goto="12"><b>8</b>the loop &#8594; back to L2</span></div></div>
+        <div class="stage"><div class="stlab">the G &#183; bucket 4, at generation</div>
+          <div class="exchips"><span class="exchip" data-goto="14"><b>10</b>grounding</span></div></div>
+        <div class="stage"><div class="stlab">the map, run inside L3</div>
+          <div class="exchips">
+            <span class="exchip" data-goto="13"><b>9</b>the router</span>
+            <span class="exchip" data-goto="15"><b>11</b>the build order</span>
+            <span class="exchip" data-goto="16"><b>12</b>the chooser</span></div></div>
+      </div>
+      <p class="small">One box on the map, twelve rungs inside it. You buy rungs the same way you bought
+        layers: one at a time, named by the biggest failing bucket, never by vibes.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════ EX 1 · THE FLOOR ═══════════════ -->
+<section class="ex hidden" id="s1">
+<div class="grid">
+  <div class="card lesson">
+    <h2>Exercise 1 of 12 <span class="tag-chip">map · the floor of L3</span></h2>
+    <h3>The floor: search that costs nothing</h3>
+    <p>Your curriculum lives in a wiki. No model on earth was trained on it, so a support bot must
+      <strong>retrieve</strong> before it can answer. The app on the right is a real mini-Sage running in your browser
+      over 12 curriculum pages, using the cheapest retrieval there is: <strong>keyword matching</strong> (BM25): count
+      how often the query's words appear in each document, rank by the count.</p>
+    <p>Try the three sample queries (chips above the box), or type your own. Watch <em>Behind the scenes</em>: every
+      match is explainable: these exact words, in this exact document.</p>
+    <div class="anchor">The cheap floor answers ~75% of real student queries. Zero keys, zero GPU, effectively free.
+      Everything else in this lab must <em>earn its place</em> against it.</div>
+    <p class="small">This is the lecture's MVP rule: start with a simple index plus metadata. In ~90% of MVPs it's
+      cheaper <em>and faster</em> than any embedding engine.</p>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Your app · mini-Sage</h2>
+      <div class="sageapp">
+        <div class="gtitle">Sage: keyword floor</div>
+        <div class="chiprow">
+          <span class="chip" data-q="What is RAG?">What is RAG?</span>
+          <span class="chip" data-q="How does the ReAct framework work?">How does ReAct work?</span>
+          <span class="chip" data-q="What is LoRA training?">What is LoRA training?</span>
+        </div>
+        <div class="glabel">student question</div>
+        <div class="gblock"><textarea class="gin" id="s1q">What is RAG?</textarea></div>
+        <div class="gbtns"><button class="btn primary" id="s1go">Search</button></div>
+        <div class="glabel" style="margin-top:12px">retrieved (top 3)</div>
+        <div class="results" id="s1res"></div>
+        <div class="gfoot">12 documents · BM25-style term matching · runs in your browser</div>
+      </div>
+      <div class="bts"><div class="btslabel">Behind the scenes · why these documents</div>
+        <pre class="pre" id="s1bts">(search to see the term-by-term score)</pre></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════ EX 2 · THE MEANING GAP ═══════════════ -->
+<section class="ex hidden" id="s2">
+<div class="grid">
+  <div class="card lesson">
+    <h2>Exercise 2 of 12 <span class="bucket-chip">bucket 1 · vocabulary gap</span> <span class="tag-chip">map · bucket 3, fine structure</span></h2>
+    <h3>The query that breaks the floor</h3>
+    <div class="fail-line"><span class="fq">✗ "make the bot stop lying"</span></div>
+    <p>Submit that query (it's pre-loaded on the right). <strong>Zero results.</strong> Look behind the scenes:
+      the corpus never says <em>lying</em>; it says <em>hallucination</em>, <em>grounding</em>. The student and the
+      corpus mean the same thing and share <strong>no letters</strong>.</p>
+    <p>Now flip on <strong>Meaning mode</strong> and search again. Same query, instant hit, because now we match by
+      <em>meaning-neighbourhoods</em> instead of characters. That's what embeddings do: turn text into points in space
+      where distance = difference in meaning.</p>
+    <div class="anchor">BM25 matches letters. Students speak meaning. The gap between the two is the ~25% of queries
+      you eventually pay to fix.</div>
+    <p><strong>The decision rule</strong>, and it's the lecture's spine: on our real eval set the free floor scores
+      <strong>88%</strong> on keyword-style queries but <strong>32%</strong> on meaning-style ones. You don't buy
+      embeddings because they're modern; you buy them when <em>your</em> failing queries look like this one.</p>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Your app · same Sage, new switch</h2>
+      <div class="sageapp">
+        <div class="gtitle">Sage: floor + meaning mode</div>
+        <div class="switchrow">
+          <label class="switch"><input type="checkbox" id="s2sem"><span class="track"></span><span class="knob"></span></label>
+          <span class="slab">Meaning mode</span>
+          <span class="ssub">match by meaning-neighbourhoods (what embeddings buy you)</span>
+        </div>
+        <div class="chiprow">
+          <span class="chip" data-q="make the bot stop lying">make the bot stop lying</span>
+          <span class="chip" data-q="when will I learn to automate my job">automate my job</span>
+          <span class="chip" data-q="how do I make ai images">make ai images</span>
+        </div>
+        <div class="glabel">student question</div>
+        <div class="gblock"><textarea class="gin" id="s2q">make the bot stop lying</textarea></div>
+        <div class="gbtns"><button class="btn primary" id="s2go">Search</button></div>
+        <div class="glabel" style="margin-top:12px">retrieved (top 3)</div>
+        <div class="results" id="s2res"></div>
+      </div>
+      <div class="bts"><div class="btslabel">Behind the scenes · letters vs meaning</div>
+        <pre class="pre" id="s2bts">(search to compare the two matchers)</pre></div>
+      <p class="honest">Honest note: real embeddings compute these neighbourhoods from data; this lab precomputed them
+        so you can feel the behaviour without a GPU. The decision logic is identical.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════ EX 3 · CHUNKS & PASSPORTS ═══════════════ -->
+<section class="ex hidden" id="s3">
+<div class="grid">
+  <div class="card lesson">
+    <h2>Exercise 3 of 12 <span class="bucket-chip">buckets 7 &amp; 3 · dirty corpus, orphaned chunk</span> <span class="tag-chip">map · ingest, paid once</span></h2>
+    <h3>Everything rests on ingestion</h3>
+    <p>Before any search, documents get cut into <strong>chunks</strong>: the units retrieval actually returns.
+      Two ways to cut, on the right. Try <strong>naive</strong>: every 180 characters, wherever that lands. See the
+      red fragments? A thought sliced mid-sentence. Retrieval will return that fragment, generation will
+      <em>cite</em> it, and you'll ship fluent, source-tagged garbage.</p>
+    <div class="anchor">No architecture downstream of ingestion recovers information ingestion destroyed. Garbage in
+      isn't garbage out; it's <em>cited</em> garbage out, which is worse.</div>
+    <p>Now the second failure. Switch to the <strong>orphan demo</strong> and search
+      <em>"Which flag do I redeploy with?"</em> and you retrieve <em>"then redeploy with the flag enabled"</em>: a chunk
+      that lost its document, its lecture, its flag. Technically retrieved, practically useless.</p>
+    <p>Click <strong>Stamp passports</strong>: one situating sentence gets prepended to every chunk <em>at indexing
+      time</em>. Search again: the orphan now knows where it's from. Anthropic measured this exact move at
+      <strong>−35% failed retrievals</strong> (−49% combined with a contextual keyword index, −67% with a reranker on top).</p>
+    <div class="anchor">Pay at indexing time, once, not at query time, forever.</div>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Your app · the ingestion bench</h2>
+      <div class="sageapp">
+        <div class="gtitle">Cutting one wiki page into chunks</div>
+        <div class="gbtns" style="margin-bottom:10px">
+          <button class="btn small" id="s3naive">Naive: every 180 chars</button>
+          <button class="btn small primary" id="s3smart">On meaning: by heading</button>
+        </div>
+        <div class="chunkdoc" id="s3doc"></div>
+      </div>
+      <div class="sageapp" style="margin-top:14px">
+        <div class="gtitle">The orphan demo</div>
+        <div class="glabel">student question</div>
+        <div class="gblock"><textarea class="gin" id="s3q" readonly>Which flag do I redeploy with?</textarea></div>
+        <div class="gbtns">
+          <button class="btn primary" id="s3go">Search</button>
+          <button class="btn" id="s3pass">Stamp passports</button>
+        </div>
+        <div class="glabel" style="margin-top:12px">retrieved</div>
+        <div class="results" id="s3res"></div>
+      </div>
+      <p class="honest">Honest note: this bench replays one fixed query (the box is locked) so every student feels the
+        same orphan failure. The passport move itself is real: same chunk, one situating sentence, written once at
+        indexing time.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════ EX 4 · FUSION ═══════════════ -->
+<section class="ex hidden" id="s4">
+<div class="grid">
+  <div class="card lesson">
+    <h2>Exercise 4 of 12 <span class="bucket-chip">queries that are both</span> <span class="tag-chip">map · retrieve stage</span></h2>
+    <h3>Two searchers, one answer list</h3>
+    <div class="fail-line"><span class="fq">✗ "Show me the BM25 assignment from the agents module"</span></div>
+    <p>An exact term (<em>BM25</em>) <strong>and</strong> a fuzzy scope (<em>agents module</em>) in one query. On the
+      right, both searchers ran: keyword nails the term, meaning nails the scope. Click <strong>Trust keyword only</strong>
+      and <strong>Trust meaning only</strong>: each one drops half the signal. The document you actually want (★) is
+      #3 in one list and #2 in the other. Never #1.</p>
+    <p>So merge. But here's the trap: BM25 scores are unbounded term arithmetic, cosine scores live in −1…1.
+      Adding them is <em>adding rupees to dollars with no exchange rate</em>. What do the two lists share? Not scores.
+      <strong>Ranks.</strong></p>
+    <p>Click <strong>Fuse (RRF)</strong> and read the math table as it fills:
+      each document scores <code>1/(60+rank)</code> per list, summed. Watch the consensus document (never first in
+      either list) win the fused one.</p>
+    <div class="anchor">Ranks are the only honest common currency. Reciprocal Rank Fusion is the entire "hybrid
+      search" checkbox in every vector database: one loop.</div>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Your app · the fusion bench</h2>
+      <div class="sageapp">
+        <div class="gtitle">One query, two ranked lists</div>
+        <div class="fuse2">
+          <div class="flist"><h4>keyword (BM25)</h4><ol id="s4kw"></ol></div>
+          <div class="flist"><h4>meaning (embeddings)</h4><ol id="s4sem"></ol></div>
+        </div>
+        <div class="gbtns">
+          <button class="btn small" id="s4onlyk">Trust keyword only</button>
+          <button class="btn small" id="s4onlys">Trust meaning only</button>
+          <button class="btn primary" id="s4fuse">Fuse (RRF)</button>
+        </div>
+        <div class="glabel" style="margin-top:12px" id="s4outlab">verdict</div>
+        <div class="results" id="s4out"></div>
+      </div>
+      <div class="bts"><div class="btslabel">Behind the scenes · the RRF math</div>
+        <div style="overflow-x:auto"><table class="rrf" id="s4tbl"></table></div></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════ EX 5 · FIX THE QUERY ═══════════════ -->
+<section class="ex hidden" id="s5">
+<div class="grid">
+  <div class="card lesson">
+    <h2>Exercise 5 of 12 <span class="bucket-chip">buckets 1 &amp; 2 · bad search key</span> <span class="tag-chip">map · query side</span></h2>
+    <h3>Fix the query before you search</h3>
+    <div class="fail-line"><span class="fq">✗ "When will I learn how to automate my job?"</span></div>
+    <p>The corpus speaks of <em>"AAA agent progression"</em> and <em>"agentic workflows"</em>. The query as typed is
+      simply a bad search key, and why should a student speak your corpus's language? So put a cheap LLM in front
+      with one job: <strong>translation</strong>.</p>
+    <p>On the right, click <strong>Rewrite</strong> and watch the query get restated in corpus vocabulary, then see
+      retrieval go from miss to hit. The rewriter's dictionary is the <strong>lexicon</strong>: a two-column table of
+      <em>what students say → what the corpus says</em>, harvested from your own failed queries. Highest-ROI component
+      in the whole system.</p>
+    <p>Then the strangest trick in RAG: <strong>HyDE</strong>. Click it and watch the map. We ask an LLM to
+      <em>hallucinate a plausible answer</em> (factually unreliable!) and search with <strong>that</strong> instead
+      of the question. It works because of geometry:</p>
+    <div class="anchor">Answers live near answers in meaning-space. Questions don't. A fake answer is factually
+      worthless but geometrically precious.</div>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Your app · the translation bench</h2>
+      <div class="sageapp">
+        <div class="gtitle">Query in, better key out</div>
+        <div class="glabel">student question</div>
+        <div class="gblock"><textarea class="gin" id="s5q" readonly>When will I learn how to automate my job?</textarea></div>
+        <div class="gbtns">
+          <button class="btn primary" id="s5rw">Rewrite</button>
+          <button class="btn" id="s5hyde">HyDE</button>
+        </div>
+        <div class="glabel" style="margin-top:12px">search key actually used</div>
+        <div class="gblock"><div style="padding:10px 12px;font-size:13.5px" id="s5key"><span style="color:var(--faint)">the raw query, so far</span></div></div>
+        <div class="glabel">retrieved</div>
+        <div class="results" id="s5res"></div>
+      </div>
+      <div class="bts"><div class="btslabel">The meaning-space map · watch where the probe lands</div>
+        <div class="gsvgwrap"><canvas id="s5map" width="560" height="300" style="width:100%;display:block"></canvas></div>
+        <pre class="pre" id="s5bts" style="margin-top:8px">(rewrite or HyDE to see the move)</pre></div>
+      <p class="honest">Honest note: the rewrite and the HyDE probe are precomputed for this one query (the box is
+        locked) so you can feel the move without an API key. In real Sage a cheap LLM produces both, live, from the
+        lexicon. The decision logic is identical.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════ EX 6 · RERANK ═══════════════ -->
+<section class="ex hidden" id="s6">
+<div class="grid">
+  <div class="card lesson">
+    <h2>Exercise 6 of 12 <span class="bucket-chip">bucket 4 · right chunk, wrong rank</span> <span class="tag-chip">map · rank stage</span></h2>
+    <h3>Retrieval worked. The answer still failed.</h3>
+    <div class="fail-line"><span class="fq">✗ "What is MCP and what problem does it solve?": the perfect chunk came back… at position 5</span></div>
+    <p>The generator reads the top 3. The answer sat at #5. Why was it ranked badly? Because fast retrieval is a
+      <strong>bi-encoder</strong>: every chunk was embedded <em>alone, months before your query existed</em>. Fast,
+      and blind to the question.</p>
+    <p><strong>Your turn to be the fix.</strong> Read the question, then reorder the candidates on the right (▲▼)
+      so the best answer is #1. Notice what you're doing: reading query and chunk <em>together</em>, every time.
+      That's exactly what a <strong>cross-encoder</strong> does. Then click <em>Run cross-encoder</em> and compare
+      its scores to your ordering.</p>
+    <p>So why not cross-encode everything? Check the cost boxes after you run it. One forward pass <em>per query-chunk
+      pair, at query time</em>. Across a real corpus, that's latency and money you can't ship. Hence the staging:</p>
+    <div class="anchor">Retrieve wide &amp; cheap, judge narrow &amp; expensive. The written test screens thousands;
+      the interview panel sees twenty.</div>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Your app · you are the cross-encoder</h2>
+      <div class="sageapp">
+        <div class="gtitle">Candidates in bi-encoder order: fix the ranking</div>
+        <div class="cands" id="s6list"></div>
+        <div class="gbtns" style="margin-top:10px">
+          <button class="btn primary" id="s6run">Run cross-encoder</button>
+          <button class="btn" id="s6reset">Reset order</button>
+        </div>
+        <div class="costnote hidden" id="s6cost">
+          <div class="costbox badc"><b>cross-encode everything</b>951 chunks × every query, one model pass per pair. Unshippable.</div>
+          <div class="costbox goodc"><b>staged (what Sage does)</b>cheap search screens ~20 → cross-encoder judges those → top 6 to the generator.</div>
+        </div>
+      </div>
+      <div class="bts"><div class="btslabel">Behind the scenes</div>
+        <pre class="pre" id="s6bts">Bi-encoder: query and chunks embedded separately, in mutual ignorance → fast, blind ranking.
+Cross-encoder: reads (query + chunk) together per pair → accurate, expensive. Run it to see scores.</pre></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════ EX 7 · THE GRAPH ═══════════════ -->
+<section class="ex hidden" id="s7">
+<div class="grid">
+  <div class="card lesson">
+    <h2>Exercise 7 of 12 <span class="bucket-chip">bucket 6 · relationship, not passage</span> <span class="tag-chip">map · beyond similarity</span></h2>
+    <h3>The question no chunk can answer</h3>
+    <div class="fail-line"><span class="fq">✗ "Which lectures assume I already know tool calling?"</span></div>
+    <p>Search all you want: <strong>no chunk contains this sentence</strong>. The answer is a pattern <em>across</em>
+      documents. Similarity search returns nodes; the question is about the <strong>wires</strong>.</p>
+    <p>So build a <strong>knowledge graph</strong>: your entities as nodes, relationships as edges. Our lucky break:
+      wiki pages already declare their edges as <code>[[wikilinks]]</code>, so the graph costs nothing to build.
+      In the real Sage: 286 nodes, 855 edges, zero extraction cost.</p>
+    <p><strong>Answer it yourself:</strong> on the right, click the <em>tool-calling</em> node. Its incoming edges
+      light up: those documents <em>reference</em> tool calling (hop 1, green). Click <strong>+1 hop</strong> to
+      follow the chain one step further (amber). Read your answer straight off the graph.</p>
+    <div class="anchor">Some answers live in the edges. Retrieval there is <em>traversal</em>, not similarity:
+      read the edge, follow it, repeat.</div>
+    <p class="small">"A knowledge graph is what foreign keys become when the knowledge never got tables."</p>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Your app · the curriculum graph</h2>
+      <div class="sageapp">
+        <div class="gtitle">Click <b>tool-calling</b>, then widen the hops</div>
+        <div class="gsvgwrap" id="s7wrap"></div>
+        <div class="gbtns" style="margin-top:10px">
+          <button class="btn small" id="s7hop">+1 hop</button>
+          <button class="btn small" id="s7clear">Clear</button>
+        </div>
+        <div class="glabel" style="margin-top:12px">traversal log · your answer</div>
+        <pre class="pre" id="s7bts">(click the tool-calling node to traverse)</pre>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════ EX 8 · THE LOOP ═══════════════ -->
+<section class="ex hidden" id="s8">
+<div class="grid">
+  <div class="card lesson">
+    <h2>Exercise 8 of 12 <span class="bucket-chip">bucket 5 · needs a second search</span> <span class="tag-chip">map · L2’s loop, pointed inward</span></h2>
+    <h3>When one search can never be enough</h3>
+    <div class="fail-line"><span class="fq">✗ "When will I learn to automate my job?": properly, this time</span></div>
+    <p>Even perfectly rewritten, one retrieval pass can't answer this: the first result only <em>reveals what to look
+      for next</em>. You are about to feel that.</p>
+    <p><strong>You are the agent.</strong> On the right, run the first search, read what came back, and decide:
+      <em>answer now</em>, or <em>search again</em>? Try answering early and see what's missing. Every hop costs money;
+      the invoice is ticking in the corner.</p>
+    <p>That word, <em>realise</em>, is the whole architectural change. Retrieval stops being a pipeline step and
+      becomes <strong>a tool in a loop</strong>: search, read, decide. It's the tool-calling loop from the Agents
+      module, pointed at your own corpus instead of the weather API.</p>
+    <div class="anchor">Every loop needs a done-condition and a bound (Sage stops at 4 hops), or the ₹80,000 invoice
+      returns with interest.</div>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Your app · you are the librarian</h2>
+      <div class="sageapp">
+        <div class="gtitle">The librarian loop <span class="invoice" id="s8inv" style="float:right">spent: ₹0</span></div>
+        <div class="hoplog" id="s8log"></div>
+        <div class="gbtns">
+          <button class="btn primary" id="s8search">Search: <span id="s8nextq" style="font-family:var(--mono);font-size:12px">"AAA agent progression"</span></button>
+          <button class="btn" id="s8answer">Answer now</button>
+          <button class="btn small" id="s8restart">Restart</button>
+        </div>
+        <div class="glabel" style="margin-top:12px">the answer, if you stop here</div>
+        <div class="gblock"><div style="padding:10px 12px;font-size:13px" id="s8out"><span style="color:var(--faint)">search first, then decide when you can answer</span></div></div>
+      </div>
+      <p class="honest">Honest note: the three hops replay a recorded Sage trace for this one query, so everyone feels
+        the same loop. What is yours is the decision of when to stop, and that decision is the lesson.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════ EX 9 · THE ROUTER ═══════════════ -->
+<section class="ex hidden" id="s9">
+<div class="grid">
+  <div class="card lesson">
+    <h2>Exercise 9 of 12 <span class="bucket-chip">the failure is the invoice</span> <span class="tag-chip">map · the router, inside L3</span></h2>
+    <h3>The receptionist</h3>
+    <div class="fail-line"><span class="fq">✗ "What is RAG?": sent through the agentic loop</span></div>
+    <p>Four LLM hops, real money, for a lookup the free floor answers instantly. Nothing wrong with the answer:
+      <strong>the failure is the invoice</strong>. You now have three retrieval paths with very different costs:</p>
+    <ul>
+      <li><strong>single</strong>: hybrid search + generate. ~₹0.5 a query.</li>
+      <li><strong>graph</strong>: traversal for relationship questions. ~₹1.</li>
+      <li><strong>agentic</strong>: the loop, for multi-hop synthesis. ~₹8.</li>
+    </ul>
+    <p><strong>You are the router.</strong> Classify the six live queries on the right. Your running invoice is
+      compared with the optimal one: misroute "What is ControlNet?" to agentic and watch the money go; misroute a
+      relationship question to single and watch the answer quality go instead.</p>
+    <div class="anchor">The receptionist classifies and redirects; it never solves. It can run on every query
+      precisely <em>because</em> it does nothing else.</div>
+    <p class="small">In Sage this is one cheap LLM call, with a keyless regex fallback (words like
+      <em>prerequisite, requires, which lectures</em> smell like graph).</p>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Your app · route the morning queue</h2>
+      <div class="sageapp">
+        <div class="gtitle">Six real queries <span class="invoice" id="s9inv" style="float:right">your invoice: ₹0</span></div>
+        <div id="s9list"></div>
+        <div class="gbtns"><button class="btn primary" id="s9check">Check my routing</button></div>
+        <pre class="pre hidden" id="s9bts" style="margin-top:10px"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════ EX 10 · GROUNDING ═══════════════ -->
+<section class="ex hidden" id="s10">
+<div class="grid">
+  <div class="card lesson">
+    <h2>Exercise 10 of 12 <span class="bucket-chip">the G in RAG</span> <span class="tag-chip">map · bucket 4 at generation</span></h2>
+    <h3>Grounding: the audit</h3>
+    <p>Retrieval done. Now generation, and its one disease. The lecture's formula:</p>
+    <div class="anchor">Hallucination = <strong>uncertainty</strong> × <strong>forced response</strong>.
+      Grounding pins the first low (answer only from the retrieved context) and removes the second
+      (the model is <em>allowed to say</em> "I haven't written this up in my notes yet").</div>
+    <p><strong>You are the auditor.</strong> On the right: a generated answer and the two sources it retrieved.
+      Hover each sentence: its supporting source lights up. One sentence lights up <em>nothing</em>. Click every
+      sentence you believe is unsupported, then <strong>Check the audit</strong>.</p>
+    <p>That unsupported sentence is what slips through when either lever is loose. It sounds exactly as confident
+      as the true ones; that's what makes ungrounded generation dangerous, and why the eval you'll meet next
+      exercise measures <em>faithfulness</em>, not eloquence.</p>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Your app · audit the answer</h2>
+      <div class="sageapp">
+        <div class="gtitle">Q: “What is the hallucination formula?”</div>
+        <div class="glabel">retrieved context</div>
+        <div class="gr-src" id="s10src1"><div class="st">[S1] Hallucination &amp; Grounding</div>
+          Hallucination = uncertainty × forced response. Grounding pins the model to retrieved context and removes the
+          forced response by allowing “I don’t know.”</div>
+        <div class="gr-src" id="s10src2"><div class="st">[S2] Evals</div>
+          recall@k asks whether retrieval fetched the answer; faithfulness asks whether the generated answer is
+          supported by what was fetched.</div>
+        <div class="glabel">generated answer: click the sentences you don't trust</div>
+        <div class="gr-ans" id="s10ans"></div>
+        <div class="gbtns" style="margin-top:10px"><button class="btn primary" id="s10check">Check the audit</button></div>
+        <pre class="pre hidden" id="s10bts" style="margin-top:10px"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════ EX 11 · THE BUILD ORDER ═══════════════ -->
+<section class="ex hidden" id="s11">
+<div class="grid">
+  <div class="card lesson">
+    <h2>Exercise 11 of 12 <span class="tag-chip">the capstone decision</span> <span class="tag-chip">map · golden set at L3 scale</span></h2>
+    <h3>The build-order game</h3>
+    <div class="fail-line"><span class="fq">✗ "it seems better": the sentence that has burned more RAG budgets than any bug</span></div>
+    <p>You now know seven techniques. Which do you actually buy, and in what order? Never by vibes; by
+      <strong>evals</strong>: golden pairs (query → the document that should answer it), scored as
+      <strong>recall@k</strong>, split into keyword-style vs meaning-style queries. The failing subset names your
+      next investment.</p>
+    <p><strong>The game:</strong> get overall recall to <strong>85%</strong> for the smallest spend. Rungs cost what
+      they cost (per 1,000 queries). Try free things first. Watch <em>which bar</em> is bleeding before you buy.</p>
+    <div class="anchor">The metric isn't a grade; it's the roadmap. The failing subset is the build order.</div>
+    <p class="small">This is the whole lecture in one game: cheap floor first, measure, then climb <em>only</em> the
+      rungs your own failures point to. When you fork Sage for your corpus, your first deliverable isn't code;
+      it's a domain model and golden pairs. Whoever models the domain owns the design.</p>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Your app · spend wisely</h2>
+      <div class="sageapp">
+        <div class="gtitle">Reach 85% overall recall for the least money</div>
+        <div class="meter"><div class="mlab"><span>keyword-style queries</span><b id="s11kwv">88%</b></div>
+          <div class="mbar"><i id="s11kwb" style="width:88%"></i></div></div>
+        <div class="meter"><div class="mlab"><span>meaning-style queries</span><b id="s11semv">32%</b></div>
+          <div class="mbar"><i id="s11semb" style="width:32%"></i></div></div>
+        <div class="meter"><div class="mlab"><span><strong>overall recall@6</strong> · target 85%</span><b id="s11allv">74%</b></div>
+          <div class="mbar overall"><i id="s11allb" style="width:74%"></i><span class="target" style="left:85%"></span></div></div>
+        <div class="toggles" id="s11tg"></div>
+        <div class="spend">spend: <b id="s11spend">₹0</b> / 1,000 queries <span id="s11msg" style="margin-left:8px;color:var(--muted)"></span></div>
+      </div>
+      <div class="bts"><div class="btslabel">Behind the scenes · what each rung moved</div>
+        <pre class="pre" id="s11bts">floor (free)                     kw 88   sem 32   overall 74
+toggle rungs to watch the split move: the failing subset is your roadmap</pre></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════ EX 12 · THE CHOOSER ═══════════════ -->
+<section class="ex hidden" id="s12">
+<div class="grid">
+  <div class="card lesson">
+    <h2>Exercise 12 of 12 <span class="tag-chip">the field guide</span> <span class="tag-chip">map · the procedure, re-run</span></h2>
+    <h3>Choosing among current solutions</h3>
+    <div class="fail-line"><span class="fq">✗ "which vector database should we use?": the wrong first question</span></div>
+    <p>That question arrives backwards. Every tool on the market is an implementation of the techniques you just
+      derived, so the corpus, the query mix, and the failing bucket choose the tool. Never the other way round.
+      When a vendor name appears before your golden pairs exist, you are shopping, not engineering.</p>
+    <p><strong>The RAG decision framework</strong>, the one procedure to carry out of this lab:</p>
+    <ol class="fw">
+      <li><strong>Write 100 golden pairs</strong>: real queries plus the document that should answer each.</li>
+      <li><strong>Classify every pair</strong>: keyword, meaning, relationship, or multi-hop.</li>
+      <li><strong>Build the free floor</strong> inside the database you already run (index plus metadata filters).
+        Measure recall@k.</li>
+      <li><strong>Sort the failures</strong> into the seven buckets (legend at the top of this page).</li>
+      <li><strong>Buy exactly one rung</strong>: the one the biggest failing bucket names. Re-measure.</li>
+      <li><strong>Repeat until the eval says stop.</strong> The failing subset is always the roadmap.</li>
+      <li><strong>Only now talk vendors</strong>, and prefer extending the system you already run over adding a second
+        system of record you must keep in sync forever.</li>
+    </ol>
+    <div class="anchor">The corpus and the query mix choose the tool. The eval chooses the build order. You choose
+      nothing by vibes.</div>
+    <p class="small">Answer the three questions on the right and read the verdict. Then copy your Done Equals receipt
+      and post it in your track channel; a facilitator verifies it against this lab.</p>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Your app · the chooser</h2>
+      <div class="sageapp">
+        <div class="gtitle">Three questions, one stack</div>
+        <div id="s12list"></div>
+        <div class="gbtns"><button class="btn primary" id="s12go">Get the verdict</button></div>
+        <div class="glabel hidden" style="margin-top:12px" id="s12outlab">the verdict</div>
+        <div class="results" id="s12out"></div>
+      </div>
+      <div class="bts"><div class="btslabel">The field guide · six common corpora</div>
+        <div style="overflow-x:auto"><table class="uc">
+          <tr><th>use case</th><th>the floor</th><th>first paid rung</th><th>tool class</th></tr>
+          <tr><td>Support bot over a wiki (Sage)</td><td>FTS + metadata</td><td>embeddings (the meaning bar)</td>
+            <td>Postgres or Supabase + pgvector</td></tr>
+          <tr><td>Product or catalogue search</td><td>metadata filters + BM25</td><td>rarely any</td>
+            <td>the database you have; Elasticsearch if it already exists</td></tr>
+          <tr><td>Long structured documents (financial, legal)</td><td>section index + metadata</td>
+            <td>reasoning over the index (the PageIndex pattern)</td><td>LLM + a document index</td></tr>
+          <tr><td>Small internal corpus</td><td>none: load the context</td><td>none</td>
+            <td>context caching; the best RAG is no RAG</td></tr>
+          <tr><td>Prerequisite and dependency questions</td><td>graph from existing links</td>
+            <td>bounded agentic loop if multi-hop</td><td>wikilinks and foreign keys before any graph database</td></tr>
+          <tr><td>Compliance-heavy answers</td><td>any of the above</td><td>grounding + faithfulness evals (not optional)</td>
+            <td>an evals harness before more retrieval</td></tr>
+        </table></div></div>
+      <div class="bts receipt"><div class="btslabel">Done Equals · your completion receipt</div>
+        <pre class="pre" id="s12rc">(finish the chooser above, then generate your receipt)</pre>
+        <div class="gbtns" style="margin-top:8px">
+          <button class="btn" id="s12gen">Generate receipt</button>
+          <button class="btn primary" id="s12copy" disabled>Copy receipt</button>
+        </div></div>
+    </div>
+  </div>
+</div>
+</section>
+
+
+<!-- ═══════════════ PART 3 · Z1 · ZOOM BACK OUT ═══════════════ -->
+<section class="ex hidden" id="z1">
+<div class="grid">
+  <div class="card lesson">
+    <h2>Zoom back out</h2>
+    <h3>One procedure, two magnifications</h3>
+    <p>You have now run the same loop twice without changing a single step. Only the nouns changed:</p>
+    <table class="uc" style="margin-bottom:12px">
+      <tr><th></th><th>the app (Part 1)</th><th>inside L3 (the lab)</th></tr>
+      <tr><td>instrument</td><td>golden set: query &#8594; expected answer</td><td>golden pairs: query &#8594; the document that should answer it</td></tr>
+      <tr><td>failure buckets</td><td>four: knowledge, freshness, scale, behaviour</td><td>seven: vocabulary gap through dirty corpus</td></tr>
+      <tr><td>unit you buy</td><td>a layer: L1, L2, L3</td><td>a rung: embeddings, rerank, graph, loop</td></tr>
+      <tr><td>cheapest floor</td><td>L0, the base model</td><td>BM25 plus metadata, effectively free</td></tr>
+      <tr><td>stop condition</td><td>the eval passes</td><td>recall@k hits target</td></tr>
+      <tr><td>the anti-pattern</td><td>"it seems better"</td><td>"it seems better"</td></tr>
+    </table>
+    <div class="anchor">Measure &#8594; diagnose &#8594; buy exactly one thing the biggest failing bucket
+      names &#8594; re-measure. The procedure is scale-free. Point it at any layer and it opens the same
+      way L3 just did.</div>
+  </div>
+  <div>
+    <div class="card lesson">
+      <h2>The principle &#183; carry one sentence out</h2>
+      <div class="anchor" style="font-size:15px">The goal is never the <em>maximum</em> possible context.
+        It is the <strong>minimum sufficient context</strong> for a correct answer, at the lowest layer
+        that passes the eval, on the cheapest rung that closes the failing bucket.</div>
+      <p>The last AI feature you built: which layer is it on, which rung is it on, and can you show the
+        failing golden pairs that justified each?</p>
+      <p class="small">Done Equals for this lecture is unchanged: the Exercise 12 receipt, posted in your
+        track channel, verified by a facilitator against this lab. The claim is not the gate; the receipt is.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<div class="navrow">
+  <button class="btn" id="prevBtn">← Back</button>
+  <button class="btn primary" id="nextBtn">Next →</button>
+</div>
+
+
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let toastTimer=null;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),4600);}
+
+/* ================= mini corpus ================= */
+const DOCS=[
+ {k:'rag',t:'Retrieval-Augmented Generation',m:'full-stack',
+  x:'RAG retrieves the passages that hold the answer, augments the prompt with them, and generates a grounded, cited reply. Retrieval-augmented generation is how your app answers from your corpus instead of its training data.',
+  tags:['retrieval','search','grounding','context','knowledge']},
+ {k:'hallucination-and-grounding',t:'Hallucination & Grounding',m:'full-stack',
+  x:'Hallucination = uncertainty times forced response. Grounding pins the model to retrieved context and removes the forced response by allowing "I don\'t know". Trustworthy answers come from deterministic verification, not vibes.',
+  tags:['hallucination','grounding','trust','truth']},
+ {k:'tool-calling-architecture',t:'Tool-Calling Architecture',m:'full-stack',
+  x:'A tool call has three layers: the LLM chooses the tool and arguments, an execution layer runs it, and the result returns as context. Function calling is how a model acts on the world.',
+  tags:['tools','function-calling','integration']},
+ {k:'mcp-model-context-protocol',t:'MCP: Model Context Protocol',m:'agents',
+  x:'MCP, the Model Context Protocol, solves the N times M integration problem: one protocol so any client can call any tool server. REST for AI.',
+  tags:['tools','protocol','integration']},
+ {k:'react-framework',t:'The ReAct Framework',m:'agents',
+  x:'ReAct loops thought, action, observation: the model reasons, calls a tool, reads the result, and repeats until the task is done.',
+  tags:['agent','loop','reasoning']},
+ {k:'aaa-agent-progression',t:'The AAA Agent Progression',m:'agents',
+  x:'The AAA progression moves you from Assistant (you drive) to Automation (it runs a workflow) to Autonomous agent (it decides). This is the path to automating real work with agentic workflows.',
+  tags:['agent','automation','workflow','autonomy']},
+ {k:'lora-training',t:'LoRA Training',m:'diffusion',
+  x:'LoRA training fine-tunes a diffusion model on your own photos with a trigger word and a low-rank adapter, so it can generate you.',
+  tags:['training','custom-model','image']},
+ {k:'diffusion-models',t:'Diffusion Models',m:'diffusion',
+  x:'Diffusion models generate an image by denoising: start from pure noise and remove it step by step toward the prompt.',
+  tags:['image','generation','visual']},
+ {k:'embeddings',t:'Embeddings',m:'full-stack',
+  x:'Embeddings turn text into vectors so closeness in space means closeness in meaning; cosine similarity finds nearest neighbours.',
+  tags:['meaning','vectors','similarity']},
+ {k:'evals',t:'Evals: Golden Pairs',m:'full-stack',
+  x:'Evals use golden pairs of query and expected document. recall@k asks whether retrieval fetched the answer; faithfulness asks whether the generated answer used it.',
+  tags:['testing','measurement','quality']},
+ {k:'llm-fine-tuning',t:'LLM Fine-Tuning',m:'full-stack',
+  x:'Fine-tuning (SFT) teaches a model new behaviour; RAG gives it new knowledge. Choose by asking whether your gap is skills or facts.',
+  tags:['training','custom-model','sft']},
+ {k:'ship-cycle',t:'The Ship Cycle',m:'full-stack',
+  x:'The ship cycle: scope an MVP, build the cheap 75 percent first, launch weekly, and let usage - never vibes - pick the next investment.',
+  tags:['mvp','launch','revenue']}
+];
+const STOP=new Set(['the','a','an','is','are','was','what','how','my','i','me','to','of','in','on','for','and','or','it','does','do','with','that','this','will','when','learn','me','you','your']);
+const MEANING={ lying:['hallucination','grounding'], lies:['hallucination'], lie:['hallucination'],
+  hallucinating:['hallucination'], trust:['trust','grounding'], truth:['truth','grounding'],
+  automate:['automation','agent','workflow'], job:['workflow','automation'], work:['workflow'],
+  images:['image','visual','generation'], image:['image'], pictures:['image','visual'], make:['generation'],
+  money:['revenue','mvp','launch'], test:['testing','measurement'], measure:['measurement'],
+  meaning:['meaning','vectors'], similar:['similarity'], search:['search','retrieval'],
+  documents:['retrieval','search'], connect:['integration','tools'], integrations:['integration'],
+  agents:['agent'], agent:['agent'], loop:['loop'], stop:['grounding'] };
+
+function tok(q){return q.toLowerCase().replace(/[^a-z0-9\s-]/g,' ').split(/\s+/).filter(w=>w&&!STOP.has(w));}
+function kwSearch(q){
+  const ts=tok(q);
+  return DOCS.map(d=>{
+    const hay=(d.t+' '+d.x).toLowerCase();
+    const hits=ts.filter(w=>hay.includes(w));
+    let score=0; hits.forEach(w=>{score+=(hay.split(w).length-1); if(d.t.toLowerCase().includes(w))score+=2;});
+    return {d,score,hits};
+  }).filter(r=>r.score>0).sort((a,b)=>b.score-a.score);
+}
+function semSearch(q){
+  const ts=tok(q);
+  const concepts=new Set(); ts.forEach(w=>{(MEANING[w]||[]).forEach(c=>concepts.add(c)); });
+  return DOCS.map(d=>{
+    const overlap=d.tags.filter(t=>concepts.has(t));
+    const kwbits=ts.filter(w=>(d.t+' '+d.x).toLowerCase().includes(w)).length;
+    const score=overlap.length*3+kwbits;
+    return {d,score,hits:overlap,cos:(0.55+0.13*overlap.length).toFixed(2)};
+  }).filter(r=>r.score>0).sort((a,b)=>b.score-a.score);
+}
+function renderResults(elm,rows,semMode){
+  elm.innerHTML='';
+  if(!rows.length){elm.innerHTML='<div class="noresult">0 results: no query word appears anywhere in the corpus.</div>';return;}
+  rows.slice(0,3).forEach((r,i)=>{
+    const div=document.createElement('div');div.className='rdoc'+(i===0?' hit':'');
+    let snip=esc(r.d.x.slice(0,150))+'…';
+    if(!semMode){ r.hits.forEach(w=>{snip=snip.replace(new RegExp('('+w+')','ig'),'<mark>$1</mark>');}); }
+    div.innerHTML='<div class="rt"><span>'+(i+1)+'. '+esc(r.d.t)+'</span><span class="rs">'+
+      (semMode?('cos '+(r.cos||'0.70')):('score '+r.score))+'</span></div>'+
+      '<div class="rm">module: '+r.d.m+'</div><div class="rx">'+snip+'</div>';
+    elm.appendChild(div);
+  });
+}
+
+/* ================= stepper / nav ================= */
+const STEPS=[
+ {id:'m1',t:'The failure',p:'part 1 · the map'},
+ {id:'m2',t:'Golden set & buckets',p:'part 1 · the map'},
+ {id:'m3',t:'The stack & the rule',p:'part 1 · the map'},
+ {id:'m4',t:'You are the router',p:'part 1 · the map'},
+ {id:'b1',t:'Opening the L3 box',p:'the bridge'},
+ {id:'s1',t:'The floor',p:'part 2 · inside L3'},{id:'s2',t:'The meaning gap',p:'part 2 · inside L3'},
+ {id:'s3',t:'Chunks & passports',p:'part 2 · inside L3'},{id:'s4',t:'Fusion',p:'part 2 · inside L3'},
+ {id:'s5',t:'Fix the query',p:'part 2 · inside L3'},{id:'s6',t:'Rerank',p:'part 2 · inside L3'},
+ {id:'s7',t:'The graph',p:'part 2 · inside L3'},{id:'s8',t:'The loop',p:'part 2 · inside L3'},
+ {id:'s9',t:'The router',p:'part 2 · inside L3'},{id:'s10',t:'Grounding',p:'part 2 · inside L3'},
+ {id:'s11',t:'The build order',p:'part 2 · inside L3'},{id:'s12',t:'The chooser',p:'part 2 · inside L3'},
+ {id:'z1',t:'Zoom back out',p:'part 3 · one procedure'}];
+let cur=0; const done=new Set();
+try{const saved=JSON.parse(localStorage.getItem('ce-rag-lab-v1')||'{}');
+  if(typeof saved.cur==='number')cur=Math.min(saved.cur,STEPS.length-1);
+  (saved.done||[]).forEach(i=>done.add(i));}catch(e){}
+function save(){try{localStorage.setItem('ce-rag-lab-v1',JSON.stringify({cur,done:[...done]}));}catch(e){}}
+function renderStepper(){
+  const s=$('stepper');s.innerHTML='';
+  let lastP=null;
+  STEPS.forEach((st,i)=>{
+    if(st.p!==lastP){lastP=st.p;
+      const br=document.createElement('div');br.className='step-break';s.appendChild(br);
+      const pl=document.createElement('div');pl.className='step-plabel';pl.textContent=st.p;s.appendChild(pl);}
+    const d=document.createElement('div');
+    d.className='step-pill'+(i===cur?' active':'')+(done.has(i)?' done':'');
+    d.innerHTML='<span class="num">'+(done.has(i)&&i!==cur?'✓':(i+1))+'</span><span>'+st.t+'</span>';
+    d.onclick=()=>goto(i);
+    s.appendChild(d);
+  });
+}
+function goto(i){
+  cur=i;
+  STEPS.forEach((st,j)=>{document.getElementById(st.id).classList.toggle('hidden',j!==i);});
+  $('prevBtn').style.visibility=i===0?'hidden':'visible';
+  $('nextBtn').textContent=i===STEPS.length-1?'Finish':'Next →';
+  renderStepper();save();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+$('nextBtn').onclick=()=>{done.add(cur);
+  if(cur<STEPS.length-1)goto(cur+1);
+  else{renderStepper();save();toast('One map, one bridge, twelve exercises, one loop at two magnifications. Copy your receipt in Exercise 12, post it in your track channel, and the build lecture will feel like déjà vu.');}};
+$('prevBtn').onclick=()=>{if(cur>0)goto(cur-1);};
+
+/* ================= EX 1 ================= */
+function s1run(){
+  const q=$('s1q').value, rows=kwSearch(q);
+  renderResults($('s1res'),rows,false);
+  let bts='query   : '+q+'\ntokens  : ['+tok(q).join(', ')+']   (stop-words removed)\n\n';
+  if(rows.length){rows.slice(0,3).forEach(r=>{bts+=r.d.k.padEnd(28)+' score '+String(r.score).padStart(3)+'   matched: '+r.hits.join(', ')+'\n';});
+    bts+='\nEvery point of that score is explainable: these words, this document.';}
+  else bts+='no document contains any query token.';
+  $('s1bts').textContent=bts;
+}
+$('s1go').onclick=s1run;
+document.querySelectorAll('#s1 .chip').forEach(c=>c.onclick=()=>{$('s1q').value=c.dataset.q;s1run();});
+
+/* ================= EX 2 ================= */
+let s2FeltGap=false;
+function s2run(){
+  const q=$('s2q').value, sem=$('s2sem').checked;
+  const kw=kwSearch(q), se=semSearch(q);
+  renderResults($('s2res'),sem?se:kw,sem);
+  const ts=tok(q);
+  let bts='tokens: ['+ts.join(', ')+']\n\nLETTERS (BM25):  '+(kw.length?kw.slice(0,2).map(r=>r.d.k).join(', '):'0 results, zero shared characters')+'\n';
+  bts+='MEANING mode :  ';
+  if(se.length){bts+=se.slice(0,2).map(r=>r.d.k+' (cos '+r.cos+')').join(', ')+'\n\nneighbourhoods used:\n';
+    ts.forEach(w=>{if(MEANING[w])bts+='  "'+w+'"  ≈  '+MEANING[w].join(', ')+'\n';});}
+  else bts+='(no neighbourhood found either)';
+  $('s2bts').textContent=bts;
+  if(!sem&&!kw.length&&!s2FeltGap){s2FeltGap=true;toast('Zero results, and the answer IS in the corpus. That is bucket 1. Now flip on Meaning mode.');}
+  if(sem&&se.length&&s2FeltGap){toast('Same query, same corpus; the only thing that changed is the matcher. That is what embeddings buy.');}
+}
+$('s2go').onclick=s2run;
+$('s2sem').onchange=s2run;
+document.querySelectorAll('#s2 .chip').forEach(c=>c.onclick=()=>{$('s2q').value=c.dataset.q;s2run();});
+
+/* ================= EX 3 ================= */
+const S3DOC={title:'Deployment on Replicate',body:[
+ ['Why deploy','Your fine-tuned model is useless on your laptop. Deployment puts it behind an API endpoint so any app can call it. Replicate rents you the GPU per second of use.'],
+ ['The cold start problem','The first call after idling is slow because the GPU container must boot. Keep-warm pings fix it, at a cost. Budget for it or your demo dies on stage.'],
+ ['Shipping a new version','Push the new weights, run the smoke test, then redeploy with the flag enabled. The flag is version-pinning: callers stay on the old model until you flip them.']]};
+function s3renderChunks(naive){
+  const el=$('s3doc');el.innerHTML='';
+  if(!naive){
+    S3DOC.body.forEach((sec,i)=>{
+      const d=document.createElement('span');d.className='ch';
+      d.innerHTML='<span class="cid">chunk '+(i+1)+' · “'+S3DOC.title+' › '+sec[0]+'”</span>'+esc(sec[1]);
+      el.appendChild(d);});
+  }else{
+    const full=S3DOC.body.map(s=>s[1]).join(' ');
+    let i=0,n=1;
+    while(i<full.length){
+      const piece=full.slice(i,i+180);
+      const cutMid=(i+180<full.length)&&!/[.!?]\s*$/.test(piece);
+      const d=document.createElement('span');d.className='ch'+(cutMid?' bad':'');
+      d.innerHTML='<span class="cid">chunk '+n+' · chars '+i+' to '+(i+piece.length)+(cutMid?' · cut mid-thought':'')+'</span>'+
+        esc(piece)+(cutMid?' <span class="cut">✂ sliced here</span>':'');
+      el.appendChild(d);i+=180;n++;}
+    toast('The red chunks are future citations. Fluent, source-tagged, and wrong.');
+  }
+}
+$('s3naive').onclick=()=>s3renderChunks(true);
+$('s3smart').onclick=()=>s3renderChunks(false);
+s3renderChunks(false);
+let s3Passport=false;
+function s3run(){
+  const el=$('s3res');el.innerHTML='';
+  const d=document.createElement('div');d.className='rdoc'+(s3Passport?' hit':'');
+  if(!s3Passport){
+    d.innerHTML='<div class="rt"><span>1. (unknown source)</span><span class="rs">score 4</span></div>'+
+      '<div class="rx">“…then <mark>redeploy</mark> with the <mark>flag</mark> enabled. The flag is version-pinning…”</div>'+
+      '<div class="rm" style="margin-top:4px;color:var(--miss)">retrieved, but WHICH flag? which doc? which lecture? The chunk lost its address.</div>';
+  }else{
+    d.innerHTML='<div class="rt"><span>1. Deployment on Replicate › Shipping a new version</span><span class="rs">score 9</span></div>'+
+      '<div class="rx"><span class="passport-add">“From Module 1 (Diffusion); section ‘Deployment on Replicate › Shipping a new version’.”</span> '+
+      '…then <mark>redeploy</mark> with the <mark>flag</mark> enabled. The flag is version-pinning: callers stay on the old model until you flip them.</div>'+
+      '<div class="rm" style="margin-top:4px;color:var(--sage)">same chunk + one situating sentence = an answer with an address. Paid once, at indexing.</div>';
+  }
+  el.appendChild(d);
+}
+$('s3go').onclick=s3run;
+$('s3pass').onclick=()=>{s3Passport=true;$('s3pass').textContent='Passports stamped ✓';s3run();
+  toast('One sentence per chunk, written once at indexing time. Anthropic: −35% failed retrievals.');};
+
+/* ================= EX 4 ================= */
+const S4KW=[['BM25 Scoring: cheat-sheet','full-stack'],['Keyword Floor: BM25 + metadata','full-stack'],
+ ['Assignment: Hybrid Search','agents',true],['Evals: recall@k','full-stack'],['The Ship Cycle','full-stack']];
+const S4SEM=[['Agents Module Overview','agents'],['Assignment: Hybrid Search','agents',true],
+ ['The ReAct Framework','agents'],['Keyword Floor: BM25 + metadata','full-stack'],['MCP: Model Context Protocol','agents']];
+function s4lists(){
+  [[S4KW,'s4kw'],[S4SEM,'s4sem']].forEach(([L,id])=>{
+    const ol=$(id);ol.innerHTML='';
+    L.forEach((it,i)=>{const li=document.createElement('li');if(it[2])li.className='star';
+      li.innerHTML='<span class="rank">#'+(i+1)+'</span><span>'+(it[2]?'★ ':'')+esc(it[0])+'</span>';ol.appendChild(li);});
+  });
+}
+s4lists();
+function s4verdict(msg,rows){
+  $('s4out').innerHTML='';
+  const head=document.createElement('div');head.className='rdoc';head.innerHTML='<div class="rx">'+msg+'</div>';
+  $('s4out').appendChild(head);
+  (rows||[]).forEach((r,i)=>{const d=document.createElement('div');d.className='rdoc'+(r.star?' hit':'');
+    d.innerHTML='<div class="rt"><span>'+(i+1)+'. '+(r.star?'★ ':'')+esc(r.name)+'</span><span class="rs">'+r.score+'</span></div>';
+    $('s4out').appendChild(d);});
+}
+$('s4onlyk').onclick=()=>{s4verdict('<b>Keyword only:</b> the exact term wins the list, but the target (★) sits at #3, below two docs that merely mention BM25 a lot. The fuzzy “agents module” signal was thrown away.');$('s4tbl').innerHTML='';};
+$('s4onlys').onclick=()=>{s4verdict('<b>Meaning only:</b> scope understood, ★ at #2, but the module overview outranks it, because “meaning” can’t feel the exact term BM25. The precise signal was thrown away.');$('s4tbl').innerHTML='';};
+$('s4fuse').onclick=()=>{
+  const K=60, score={},star={};
+  S4KW.forEach((it,i)=>{score[it[0]]=(score[it[0]]||0)+1/(K+i+1);star[it[0]]=star[it[0]]||!!it[2];});
+  S4SEM.forEach((it,i)=>{score[it[0]]=(score[it[0]]||0)+1/(K+i+1);star[it[0]]=star[it[0]]||!!it[2];});
+  const ranked=Object.entries(score).sort((a,b)=>b[1]-a[1]);
+  s4verdict('<b>Fused (RRF):</b> the consensus document (never #1 in either list) takes #1 overall. Both signals kept, no unit conversion invented.',
+    ranked.slice(0,4).map(([name,sc])=>({name,score:sc.toFixed(4),star:star[name]})));
+  let html='<tr><th>document</th><th>kw rank</th><th>sem rank</th><th>1/(60+r) + 1/(60+r)</th><th>fused</th></tr>';
+  ranked.slice(0,5).forEach(([name,sc])=>{
+    const ki=S4KW.findIndex(it=>it[0]===name), si=S4SEM.findIndex(it=>it[0]===name);
+    const parts=[];if(ki>-1)parts.push('1/'+(K+ki+1));if(si>-1)parts.push('1/'+(K+si+1));
+    html+='<tr'+(star[name]?' class="win"':'')+'><td>'+esc(name.slice(0,26))+'</td><td>'+(ki>-1?'#'+(ki+1):'-')+
+      '</td><td>'+(si>-1?'#'+(si+1):'-')+'</td><td>'+parts.join(' + ')+'</td><td>'+sc.toFixed(4)+'</td></tr>';});
+  $('s4tbl').innerHTML=html;
+  toast('Ranked #3 and #2, wins the fusion. Consensus beats a lone first place. That is RRF.');
+};
+
+/* ================= EX 5 ================= */
+const S5REWRITE='AAA agent progression · agentic workflows · automation roadmap';
+const S5HYDE='You progress through the AAA ladder: first an assistant helps you, then automation runs a workflow end-to-end, and finally an autonomous agent decides and acts on its own. The Agents module covers this progression.';
+let s5mode='raw';
+function s5search(key,sem){const rows=sem?semSearch(key):kwSearch(key);renderResults($('s5res'),rows,sem);return rows;}
+function s5map(){
+  const cv=$('s5map'),ctx=cv.getContext&&cv.getContext('2d');
+  if(!ctx)return;
+  const css=getComputedStyle(document.documentElement);
+  const col=v=>css.getPropertyValue(v).trim();
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.fillStyle=col('--block');ctx.fillRect(0,0,cv.width,cv.height);
+  const clusters=[
+    {label:'full-stack cluster',x:150,y:95,c:col('--sage'),pts:[[128,78],[165,70],[142,108],[180,100],[155,128],[120,118]]},
+    {label:'agents cluster',x:390,y:85,c:col('--think'),pts:[[370,66],[406,72],[382,100],[418,96],[398,118]]},
+    {label:'diffusion cluster',x:120,y:225,c:col('--amber'),pts:[[100,210],[136,204],[112,242],[148,232]]}];
+  ctx.font='11px ui-monospace,monospace';
+  clusters.forEach(cl=>{ctx.fillStyle=cl.c;cl.pts.forEach(p=>{ctx.beginPath();ctx.arc(p[0],p[1],4,0,7);ctx.fill();});
+    ctx.globalAlpha=.7;ctx.fillText(cl.label,cl.x-38,cl.y-34);ctx.globalAlpha=1;});
+  // the question dot
+  ctx.fillStyle=col('--miss');ctx.beginPath();ctx.arc(480,240,6,0,7);ctx.fill();
+  ctx.fillText('the question, as typed',388,262);
+  // AAA answer point
+  const ax=398,ay=118;
+  if(s5mode!=='raw'){
+    const px=s5mode==='hyde'?404:392, py=s5mode==='hyde'?106:128;
+    ctx.strokeStyle=col('--sage');ctx.setLineDash([4,4]);
+    ctx.beginPath();ctx.moveTo(480,240);ctx.lineTo(px,py);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=col('--sage');ctx.beginPath();ctx.arc(px,py,6,0,7);ctx.fill();
+    ctx.strokeStyle=col('--sage');ctx.globalAlpha=.5;
+    ctx.beginPath();ctx.arc(px,py,34,0,7);ctx.stroke();ctx.globalAlpha=1;
+    ctx.fillText(s5mode==='hyde'?'the fake ANSWER (probe)':'the rewritten query',px-70,py-14);
+  }
+}
+$('s5rw').onclick=()=>{s5mode='rw';
+  $('s5key').innerHTML='<b>rewritten:</b> '+esc(S5REWRITE);
+  s5search(S5REWRITE,true);s5map();
+  $('s5bts').textContent='LEXICON row applied:\n  "automate my job"  →  AAA agent progression, agentic workflows\n\nThe lexicon is harvested from YOUR failed queries. It is the two-column\ndictionary of student-language vs corpus-language, and this one line of\ntranslation just turned a miss into a hit.';
+  toast('Same intent, new key. The rewriter is a translator, nothing more, and it is the highest-ROI component in the system.');};
+$('s5hyde').onclick=()=>{s5mode='hyde';
+  $('s5key').innerHTML='<b>HyDE probe (a hallucinated answer):</b> '+esc(S5HYDE);
+  s5search(S5HYDE,true);s5map();
+  $('s5bts').textContent='We searched with a FAKE ANSWER, not the question.\n\nLook at the map: the question sits far from every cluster: questions are\nphrased like questions. The fake answer is phrased like the real answers,\nso it lands inside the agents cluster, and its nearest neighbours are the\ntrue passages. Factually worthless, geometrically precious.';
+  toast('Answers live near answers. Questions don’t. That is the whole trick.');};
+document.addEventListener('DOMContentLoaded',s5map);
+
+/* ================= EX 6 ================= */
+const S6C=[
+ {t:'A tool call has three layers: the LLM chooses the tool, an execution layer runs it, the result returns as context.',ce:0.55},
+ {t:'The Agents Module overview mentions MCP in week 2, alongside multi-agent patterns and guardrails.',ce:0.45},
+ {t:'ReAct loops thought, action, observation: the model reasons, calls a tool, reads the result, repeats.',ce:0.30},
+ {t:'Embeddings turn text into vectors so closeness in space means closeness in meaning.',ce:0.10},
+ {t:'MCP, the Model Context Protocol, solves the N×M integration problem: one protocol, any client, any tool server. REST for AI.',ce:0.95,answer:true},
+ {t:'The ship cycle: scope an MVP, build the cheap 75% first, launch weekly.',ce:0.05}];
+let s6order=[0,1,2,3,4,5], s6ran=false;
+function s6render(){
+  const el=$('s6list');el.innerHTML='';
+  s6order.forEach((ci,pos)=>{
+    const c=S6C[ci];
+    const d=document.createElement('div');d.className='cand'+(s6ran&&c.answer?' answer':'');
+    d.innerHTML='<span class="pos">#'+(pos+1)+'</span><span class="ctext">'+esc(c.t)+'</span>'+
+      (s6ran?'<span class="ce">'+c.ce.toFixed(2)+'</span>':'')+
+      '<span class="updown"><button data-i="'+pos+'" data-d="-1" aria-label="move up">▲</button>'+
+      '<button data-i="'+pos+'" data-d="1" aria-label="move down">▼</button></span>';
+    el.appendChild(d);});
+  el.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i,d=+b.dataset.d,j=i+d;
+    if(j<0||j>=s6order.length)return;
+    [s6order[i],s6order[j]]=[s6order[j],s6order[i]];s6render();});
+}
+s6render();
+$('s6run').onclick=()=>{
+  s6ran=true;
+  const myTop=s6order[0];
+  s6order=[...s6order].sort((a,b)=>S6C[b].ce-S6C[a].ce);
+  s6render();
+  $('s6cost').classList.remove('hidden');
+  $('s6bts').textContent='Cross-encoder scores (query + chunk judged TOGETHER):\n'+
+    S6C.map((c,i)=>'  '+c.ce.toFixed(2)+'  '+c.t.slice(0,58)+'…').join('\n')+
+    '\n\nYour #1 pick '+(S6C[myTop].answer?'matched the cross-encoder. You read query and chunk together. That IS the algorithm.':'differed. Compare with the 0.95 chunk: it answers BOTH halves of the question (what MCP is + what problem it solves).');
+  toast(S6C[myTop].answer?'You out-ranked the bi-encoder. Now imagine paying for that judgement 951 times per query.':'The cross-encoder promotes the chunk that answers both halves. Cheap retrieval finds; expensive judgement decides.');};
+$('s6reset').onclick=()=>{s6order=[0,1,2,3,4,5];s6ran=false;$('s6cost').classList.add('hidden');s6render();};
+
+/* ================= EX 7 ================= */
+const S7N={ 'tool-calling':{x:215,y:150,t:'tool-calling'}, 'mcp':{x:90,y:75,t:'MCP (L07)'},
+ 'react':{x:110,y:230,t:'ReAct (L02)'}, 'multi-agent':{x:330,y:60,t:'multi-agent (L05)'},
+ 'aaa':{x:40,y:160,t:'AAA ladder (L01)'}, 'rag':{x:370,y:200,t:'RAG (M2·L08)'},
+ 'embeddings':{x:300,y:265,t:'embeddings'}, 'lora':{x:420,y:90,t:'LoRA (M1)'} };
+const S7E=[['mcp','tool-calling'],['react','tool-calling'],['multi-agent','tool-calling'],
+ ['aaa','react'],['rag','embeddings'],['lora','rag']];
+let s7depth=1,s7active=false;
+function s7build(){
+  let svg='<svg viewBox="0 0 470 300" role="img" aria-label="curriculum knowledge graph">'+
+   '<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">'+
+   '<path d="M0,0 L6,3 L0,6" fill="none" stroke="currentColor" stroke-width="1.2"/></marker></defs>';
+  S7E.forEach(([a,b],i)=>{
+    const A=S7N[a],B=S7N[b];
+    const dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
+    svg+='<line class="gedge" id="s7e'+i+'" x1="'+(A.x+ux*16)+'" y1="'+(A.y+uy*16)+'" x2="'+(B.x-ux*18)+'" y2="'+(B.y-uy*18)+'"/>';});
+  Object.entries(S7N).forEach(([k,n])=>{
+    svg+='<g class="gnode" id="s7n-'+k+'" tabindex="0" role="button" aria-label="'+n.t+'">'+
+      '<circle cx="'+n.x+'" cy="'+n.y+'" r="15"/>'+
+      '<text x="'+n.x+'" y="'+(n.y+27)+'">'+n.t+'</text></g>';});
+  svg+='</svg>';
+  $('s7wrap').innerHTML=svg;
+  Object.keys(S7N).forEach(k=>{
+    const g=document.getElementById('s7n-'+k);
+    g.onclick=()=>s7click(k);
+    g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();s7click(k);}};
+  });
+}
+function s7click(k){
+  if(k!=='tool-calling'){$('s7bts').textContent='You clicked '+S7N[k].t+', but the question is about tool-calling. Seed the traversal from the entity the query names.';return;}
+  s7active=true;s7depth=1;s7paint();
+}
+function s7paint(){
+  Object.keys(S7N).forEach(k=>{document.getElementById('s7n-'+k).setAttribute('class','gnode');});
+  S7E.forEach((e,i)=>{document.getElementById('s7e'+i).setAttribute('class','gedge');});
+  if(!s7active)return;
+  document.getElementById('s7n-tool-calling').setAttribute('class','gnode seed');
+  const hop1=[];
+  S7E.forEach(([a,b],i)=>{if(b==='tool-calling'){hop1.push(a);
+    document.getElementById('s7e'+i).setAttribute('class','gedge glow');
+    document.getElementById('s7n-'+a).setAttribute('class','gnode hop1');}});
+  let hop2=[];
+  if(s7depth>=2){
+    S7E.forEach(([a,b],i)=>{if(hop1.includes(b)){hop2.push(a);
+      document.getElementById('s7e'+i).setAttribute('class','gedge glow2');
+      document.getElementById('s7n-'+a).setAttribute('class','gnode hop2');}});}
+  let log='seed    : tool-calling  (the entity the query names)\nhop 1 ← : '+hop1.map(k=>S7N[k].t).join(', ')+'\n';
+  if(s7depth>=2)log+='hop 2 ← : '+(hop2.length?hop2.map(k=>S7N[k].t).join(', '):'(none)')+'\n';
+  log+='\nANSWER: lectures that assume tool calling:\n  '+hop1.map(k=>S7N[k].t).join('\n  ')+(s7depth>=2&&hop2.length?'\n  '+hop2.map(k=>S7N[k].t+'  (via ReAct)').join('\n  '):'');
+  log+='\n\nNo similarity score was computed. You read edges and followed them.';
+  $('s7bts').textContent=log;
+  if(s7depth===1)toast('Three incoming edges = three lectures that reference tool calling. Try +1 hop for the indirect dependency.');
+}
+$('s7hop').onclick=()=>{if(!s7active){toast('Click the tool-calling node first.');return;}s7depth=2;s7paint();};
+$('s7clear').onclick=()=>{s7active=false;s7depth=1;s7paint();$('s7bts').textContent='(click the tool-calling node to traverse)';};
+s7build();
+
+/* ================= EX 8 ================= */
+const S8HOPS=[
+ {q:'"AAA agent progression"',found:'AAA ladder: Assistant → Automation → Autonomous. Where YOU start depends on your track (code vs no-code).',realize:'…realise: I don’t know this student’s track. Search it.',next:'"code vs no-code track: module map"'},
+ {q:'"code vs no-code track: module map"',found:'Track map: no-code track reaches agentic automation in Module 3; code track builds it in Module 2, Lecture 8.',realize:'…realise: need Module 3 prerequisites to say WHEN they’ll be ready.',next:'"Module 3 prerequisites"'},
+ {q:'"Module 3 prerequisites"',found:'Module 3 assumes tool calling (Module 2, L07) and the ReAct loop. Runs in weeks 9 to 14.',realize:'…that closes it: track + timing + prerequisites. You can answer now.',next:null}];
+let s8i=0,s8spent=0;
+const S8FRAG=['the AAA progression exists','which module fits this student’s track','when they’ll be ready (prereqs + weeks)'];
+function s8ui(){
+  $('s8inv').textContent='spent: ₹'+s8spent;
+  const btn=$('s8search');
+  if(s8i<S8HOPS.length){btn.disabled=false;$('s8nextq').textContent=S8HOPS[s8i].q;}
+  else{btn.disabled=true;$('s8nextq').textContent='(nothing left to search. Answer!)';}
+}
+$('s8search').onclick=()=>{
+  if(s8i>=S8HOPS.length)return;
+  const h=S8HOPS[s8i];
+  const d=document.createElement('div');d.className='hop';
+  d.innerHTML='<span class="hq">hop '+(s8i+1)+' · search '+esc(h.q)+' · ₹2</span><div class="hf">'+esc(h.found)+'</div><div class="hr">'+esc(h.realize)+'</div>';
+  $('s8log').appendChild(d);
+  s8spent+=2;s8i++;s8ui();
+  if(s8i===S8HOPS.length)toast('Notice what just happened three times: read → realise → refine. A pipeline can’t “realise”. A loop can.');
+};
+$('s8answer').onclick=()=>{
+  const out=$('s8out');
+  if(s8i===0){out.innerHTML='<span style="color:var(--miss)">“You’ll learn to automate your job at some point in the curriculum.” Retrieved nothing, grounded on nothing. This is the answer a single-shot pipeline gives.</span>';return;}
+  if(s8i<S8HOPS.length){
+    out.innerHTML='<span style="color:var(--miss)">Incomplete. You know: '+S8FRAG.slice(0,s8i).join('; ')+'. Still missing: '+S8FRAG.slice(s8i).join('; ')+'. The result you just read told you what to search next. Use it.</span>';
+    return;}
+  out.innerHTML='<span style="color:var(--sage)">“It depends on your track: no-code students reach agentic automation in Module 3 (weeks 9 to 14); code students build their first agent in Module 2, L08. Either way you’ll need tool calling (L07) and the ReAct loop first; that’s the AAA path from assistant to autonomous.” · grounded on 3 hops · total ₹'+s8spent+'</span>';
+  toast('Three searches, each derived from reading the last. That is retrieval as a TOOL, not a step, bounded at 4 hops.');
+};
+$('s8restart').onclick=()=>{s8i=0;s8spent=0;$('s8log').innerHTML='';$('s8out').innerHTML='<span style="color:var(--faint)">search first, then decide when you can answer</span>';s8ui();};
+s8ui();
+
+/* ================= EX 9 ================= */
+const S9Q=[
+ {q:'What is ControlNet used for?',a:'single'},
+ {q:'What should I know before the MCP lecture?',a:'graph'},
+ {q:'Plan my path from vibe coding to shipping an agent.',a:'agentic'},
+ {q:'How does the ReAct loop work?',a:'single'},
+ {q:'What builds on LoRA training?',a:'graph'},
+ {q:'When will I learn to automate my job?',a:'agentic'}];
+const S9COST={single:0.5,graph:1,agentic:8};
+const s9sel={};
+function s9render(){
+  const el=$('s9list');el.innerHTML='';
+  S9Q.forEach((it,i)=>{
+    const d=document.createElement('div');d.className='rq';
+    d.innerHTML='<div class="qq">'+esc(it.q)+'</div><div class="opts">'+
+      ['single','graph','agentic'].map(o=>'<button data-i="'+i+'" data-o="'+o+'"'+
+        (s9sel[i]===o?' class="sel"':'')+'>'+o+' · ₹'+S9COST[o]+'</button>').join('')+
+      '</div><div class="verdict" id="s9v'+i+'"></div>';
+    el.appendChild(d);});
+  el.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{
+    s9sel[+b.dataset.i]=b.dataset.o;s9render();s9inv();});
+}
+function s9inv(){
+  let tot=0;Object.values(s9sel).forEach(o=>tot+=S9COST[o]);
+  $('s9inv').textContent='your invoice: ₹'+tot.toFixed(1);
+}
+$('s9check').onclick=()=>{
+  let right=0,tot=0,opt=0;
+  S9Q.forEach((it,i)=>{
+    const v=$('s9v'+i);v.style.display='block';
+    const sel=s9sel[i];opt+=S9COST[it.a];
+    if(!sel){v.textContent='not routed yet';v.style.color='var(--faint)';return;}
+    tot+=S9COST[sel];
+    const btns=document.querySelectorAll('button[data-i="'+i+'"]');
+    btns.forEach(b=>{if(b.dataset.o===it.a)b.classList.add('good');
+      else if(b.dataset.o===sel)b.classList.add('bad');});
+    if(sel===it.a){right++;v.textContent='✓ correct';v.style.color='var(--sage)';}
+    else if(S9COST[sel]>S9COST[it.a]){v.textContent='✗ works, but you paid ₹'+S9COST[sel]+' for a ₹'+S9COST[it.a]+' question. The failure is the invoice';v.style.color='var(--amber)';}
+    else{v.textContent='✗ too cheap: a '+sel+' path can’t answer this shape (relationship/multi-hop). The failure is the answer';v.style.color='var(--miss)';}
+  });
+  $('s9bts').classList.remove('hidden');
+  $('s9bts').textContent=right+'/6 routed correctly · your invoice ₹'+tot.toFixed(1)+' vs optimal ₹'+opt.toFixed(1)+
+    '\n\nrelationship words (prerequisite, before, builds on, which lectures) → graph'+
+    '\npersonal multi-part synthesis (plan, roadmap, "when will I…") → agentic'+
+    '\neverything else → single. The cheap 75% goes down the cheap path.';
+  window.S9LAST={right,tot:+tot.toFixed(1),opt:+opt.toFixed(1)};
+  toast(right===6?'6/6. You are a working receptionist. Notice you never answered a single question.':'Compare the two invoices. Routing is the cost model as architecture.');
+};
+s9render();
+
+/* ================= EX 10 ================= */
+const S10S=[
+ {t:'Hallucination is what happens when uncertainty is high and the model is forced to respond anyway.',src:1},
+ {t:'Grounding fixes it by pinning the model to the retrieved context and explicitly allowing it to say "I don’t know."',src:1},
+ {t:'You can measure whether an answer stayed grounded using a faithfulness eval over the retrieved context.',src:2},
+ {t:'Karpathy introduced this exact formula in Lecture 9 of the curriculum.',src:0}];
+const s10flag=new Set();
+function s10render(){
+  const el=$('s10ans');el.innerHTML='';
+  S10S.forEach((s,i)=>{
+    const sp=document.createElement('span');sp.className='sent'+(s10flag.has(i)?' flagged':'');
+    sp.textContent=s.t+' ';sp.setAttribute('tabindex','0');sp.setAttribute('role','button');
+    const light=on=>{ $('s10src1').classList.toggle('lit',on&&s.src===1);
+      $('s10src2').classList.toggle('lit',on&&s.src===2); };
+    sp.onmouseenter=()=>light(true);sp.onmouseleave=()=>light(false);
+    sp.onfocus=()=>light(true);sp.onblur=()=>light(false);
+    sp.onclick=()=>{s10flag.has(i)?s10flag.delete(i):s10flag.add(i);s10render();};
+    sp.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sp.click();}};
+    el.appendChild(sp);});
+}
+s10render();
+$('s10check').onclick=()=>{
+  const el=$('s10ans');
+  [...el.children].forEach((sp,i)=>{
+    sp.classList.remove('flagged');
+    const unsupported=S10S[i].src===0;
+    sp.classList.add(unsupported?'confirm-bad':'confirm-good');});
+  const gotIt=s10flag.has(3)&&s10flag.size===1;
+  $('s10bts').classList.remove('hidden');
+  $('s10bts').textContent=(gotIt?'Perfect audit. ':'The audit: ')+
+    'Sentences 1 to 3 each pin to a retrieved source (hover them). Sentence 4 pins to NOTHING:\n'+
+    'no retrieved passage mentions Karpathy or Lecture 9. It is fluent, specific, confident… and invented.\n\n'+
+    'The two levers that stop it:\n  1. uncertainty pinned low  → answer ONLY from the context\n  2. forced response removed → "I haven’t written this up in my notes yet" is a legal answer\n\n'+
+    'Sage’s faithfulness eval automates exactly the audit you just did by hand.';
+  window.S10LAST=gotIt;
+  toast(gotIt?'You flagged exactly the invented sentence. That instinct is the faithfulness eval.':'Sentence 4 was the invention: it cites a lecture that was never retrieved.');
+};
+
+/* ================= EX 11 ================= */
+const S11R=[
+ {id:'passport',n:'Contextual passports',s:'one situating sentence per chunk, at indexing',cost:0,idx:'one-time index cost',kw:4,sem:6},
+ {id:'graph',n:'Knowledge graph',s:'built free from [[wikilinks]], for relationship queries',cost:0,idx:'free',kw:2,sem:0},
+ {id:'semantic',n:'Semantic search (embeddings)',s:'match meaning, not letters',cost:40,kw:0,sem:28},
+ {id:'rewrite',n:'Query rewrite + HyDE',s:'translate the student into corpus language',cost:60,kw:2,sem:12},
+ {id:'rerank',n:'Cross-encoder rerank',s:'re-judge the top 20, keep 6',cost:120,kw:4,sem:10}];
+const s11on=new Set();
+function s11render(){
+  const el=$('s11tg');el.innerHTML='';
+  S11R.forEach(r=>{
+    const d=document.createElement('div');d.className='tg';
+    d.innerHTML='<label class="switch"><input type="checkbox" data-r="'+r.id+'"'+(s11on.has(r.id)?' checked':'')+
+      '><span class="track"></span><span class="knob"></span></label>'+
+      '<span class="tinfo"><span class="tname">'+r.n+'</span><br><span class="tsub">'+r.s+'</span></span>'+
+      '<span class="tcost '+(r.cost?'paid':'free')+'">'+(r.cost?('₹'+r.cost+'/1k q'):'free')+'</span>';
+    el.appendChild(d);});
+  el.querySelectorAll('input[data-r]').forEach(i=>i.onchange=()=>{
+    i.checked?s11on.add(i.dataset.r):s11on.delete(i.dataset.r);s11calc();});
+}
+function s11calc(){
+  let kw=88,sem=32,spend=0;
+  const lines=['floor (free)                     kw 88   sem 32   overall 74'];
+  S11R.forEach(r=>{if(s11on.has(r.id)){kw=Math.min(97,kw+r.kw);sem=Math.min(97,sem+r.sem);spend+=r.cost;
+    lines.push('+ '+r.n.toLowerCase().padEnd(29)+' kw '+String(kw).padStart(2)+'   sem '+String(sem).padStart(2)+'   overall '+Math.round(.75*kw+.25*sem));}});
+  const overall=Math.round(.75*kw+.25*sem);
+  $('s11kwv').textContent=kw+'%';$('s11kwb').style.width=kw+'%';
+  $('s11semv').textContent=sem+'%';$('s11semb').style.width=sem+'%';
+  $('s11allv').textContent=overall+'%';$('s11allb').style.width=overall+'%';
+  $('s11allb').style.background=overall>=85?'var(--accent-fill)':'var(--line-strong)';
+  $('s11semb').style.background=sem<50?'var(--miss)':'var(--sage)';
+  $('s11spend').textContent='₹'+spend;
+  const msg=$('s11msg');
+  if(overall>=85){
+    const minimal=s11on.has('semantic')&&s11on.has('passport')&&s11on.has('graph')&&!s11on.has('rewrite')&&!s11on.has('rerank');
+    msg.textContent=minimal?'✓ target hit at the MINIMUM spend: free rungs first, then the one paid rung the failing bar pointed at.':'✓ target hit. Could you get here cheaper? (hint: which bar was actually bleeding?)';
+    msg.style.color='var(--sage)';
+    if(minimal)toast('₹40. Free rungs first, then exactly the paid rung the semantic bar demanded. That is eval-driven build order.');
+  }else{
+    msg.textContent=overall>=80?'close: look at which bar is still red':'';
+    msg.style.color='var(--muted)';
+  }
+  $('s11bts').textContent=lines.join('\n')+(s11on.size?'\n\nread the trace: every rung you bought should move the bar that was failing.\nif it moved the healthy bar, you bought the wrong rung.':'');
+}
+s11render();s11calc();
+
+/* ================= EX 12 ================= */
+const S12Q=[
+ {id:'corpus',q:'1 · How big is the corpus, honestly?',opts:[
+   ['fits','fits in one context window'],['mid','hundreds to ~10k pages'],['huge','huge, or changes daily']]},
+ {id:'mix',q:'2 · What does your 100-pair split say?',opts:[
+   ['kw','mostly keyword (the ~75/25 shape)'],['sem','heavy meaning + vocabulary gaps'],['rel','relationships + multi-hop']]},
+ {id:'stage',q:'3 · What are you shipping?',opts:[
+   ['mvp','an MVP this month'],['prod','production, paying users']]}];
+const s12sel={};
+function s12render(){
+  const el=$('s12list');el.innerHTML='';
+  S12Q.forEach(g=>{
+    const d=document.createElement('div');d.className='rq';
+    d.innerHTML='<div class="qq">'+esc(g.q)+'</div><div class="opts">'+
+      g.opts.map(([v,lab])=>'<button data-g="'+g.id+'" data-v="'+v+'"'+
+        (s12sel[g.id]===v?' class="sel"':'')+'>'+esc(lab)+'</button>').join('')+'</div>';
+    el.appendChild(d);});
+  el.querySelectorAll('button[data-g]').forEach(b=>b.onclick=()=>{
+    s12sel[b.dataset.g]=b.dataset.v;s12render();});
+}
+s12render();
+const S12LABEL={fits:'fits in one window',mid:'hundreds to ~10k pages',huge:'huge or fast-changing',
+  kw:'mostly keyword',sem:'heavy meaning',rel:'relationship + multi-hop',mvp:'MVP',prod:'production'};
+function s12verdict(){
+  const c=s12sel.corpus,m=s12sel.mix,st=s12sel.stage;
+  const out=[];
+  if(c==='fits'){
+    out.push({t:'No RAG',x:'The whole corpus fits in the context window, so load it (with prompt caching) and skip retrieval entirely. The best retrieval system is the one you never built. Write the 100 golden pairs anyway; the day the corpus outgrows the window, they become your floor eval on day one.'});
+    if(m==='rel')out.push({t:'Relationships in-context',x:'With everything in the window the model can read the edges itself. Revisit the graph only when the corpus leaves the window.'});
+    return out;
+  }
+  out.push({t:'The floor, always first',x:'Full-text search plus metadata filters inside the database you already run: Postgres or Supabase FTS, SQLite FTS5, or the Elasticsearch you already pay for. Measure recall@k on your pairs before buying anything.'});
+  if(m==='kw')out.push({t:'Then stop',x:'Your split says the floor carries it. Stamp contextual passports at indexing (free) and hold. Do not add embeddings until the meaning bar bleeds in your own eval, not in a vendor demo.'});
+  if(m==='sem')out.push({t:'Embeddings, inside the same database',x:'pgvector on the Postgres or Supabase you already run, plus the rewrite lexicon harvested from your failed queries. A dedicated vector database (Qdrant, Pinecone, Weaviate) earns its place only when scale or latency genuinely breaks pgvector, and it arrives with a second system of record to keep in sync.'});
+  if(m==='rel')out.push({t:'Graph from structure you already own',x:'Wikilinks, foreign keys, and folder trees are a free graph; route relationship queries to traversal. Multi-hop synthesis gets a bounded agentic loop (search as a tool, hard hop cap). A graph database earns its place only when traversal depth breaks the simple version.'});
+  if(c==='huge')out.push({t:'At this size, ingestion is the product',x:'Chunk on meaning, stamp passports at indexing, and for long structured documents (the financial and legal pattern) consider reasoning over a document index, the PageIndex pattern, before any similarity machinery.'});
+  if(st==='mvp')out.push({t:'MVP rule',x:'One paid rung maximum, no reranker, no second system of record. Ship, log the failed queries, and let the failing bucket name the next purchase.'});
+  if(st==='prod')out.push({t:'Production adds two non-negotiables',x:'A cross-encoder rerank stage over the top 20, and a faithfulness eval on every answer. Grounding is a launch gate, not a polish item.'});
+  return out;
+}
+$('s12go').onclick=()=>{
+  if(!s12sel.corpus||!s12sel.mix||!s12sel.stage){toast('Answer all three questions first; the tool cannot be chosen before the corpus and the query mix are.');return;}
+  const out=s12verdict();
+  $('s12outlab').classList.remove('hidden');
+  $('s12out').innerHTML='';
+  out.forEach((r,i)=>{const d=document.createElement('div');d.className='rdoc'+(i===0?' hit':'');
+    d.innerHTML='<div class="rt"><span>'+(i+1)+'. '+esc(r.t)+'</span></div><div class="rx">'+esc(r.x)+'</div>';
+    $('s12out').appendChild(d);});
+  window.S12LAST=[s12sel.corpus,s12sel.mix,s12sel.stage].map(v=>S12LABEL[v]).join(' · ')+' → '+out.map(r=>r.t).join('; ');
+  toast('Notice the verdict never opened with a vendor. Corpus and query mix first; the tool is a consequence.');
+};
+function s12buildReceipt(){
+  const names={passport:'passports',graph:'graph',semantic:'semantic',rewrite:'rewrite+HyDE',rerank:'rerank'};
+  let kw=88,sem=32,spend=0;
+  S11R.forEach(r=>{if(s11on.has(r.id)){kw=Math.min(97,kw+r.kw);sem=Math.min(97,sem+r.sem);spend+=r.cost;}});
+  const overall=Math.round(.75*kw+.25*sem);
+  const rungs=[...s11on].map(id=>names[id]||id);
+  const lines=[
+    '100xEngineers · Context Engineering → Advanced RAG · Done Equals receipt',
+    'date        : '+new Date().toISOString().slice(0,10),
+    'exercises   : '+Math.min(done.size+(done.has(cur)?0:1),STEPS.length)+'/'+STEPS.length+' visited and marked',
+    'the map (P1) : '+(typeof window.MQLAST==='number'?window.MQLAST+'/4 routed at the cheapest passing layer':'not attempted'),
+    'router (9)  : '+(window.S9LAST?window.S9LAST.right+'/6 correct · invoice ₹'+window.S9LAST.tot+' vs optimal ₹'+window.S9LAST.opt:'not attempted'),
+    'audit (10)  : '+(typeof window.S10LAST==='boolean'?(window.S10LAST?'flagged exactly the invented sentence':'attempted; missed the invented sentence'):'not attempted'),
+    'build (11)  : '+(rungs.length?rungs.join(' + '):'floor only')+' · spend ₹'+spend+'/1k queries · overall recall '+overall+'%',
+    'chooser (12): '+(window.S12LAST||'not attempted'),
+    '',
+    'Post this in your track channel. A facilitator verifies it against the lab;',
+    'the receipt is the Done Equals gate, the claim is not.'];
+  return lines.join('\n');
+}
+$('s12gen').onclick=()=>{
+  const r=s12buildReceipt();
+  $('s12rc').textContent=r;
+  $('s12copy').disabled=false;
+  toast('Receipt generated. Copy it and post it; behavioural evidence outranks the claim.');
+};
+$('s12copy').onclick=()=>{
+  const txt=$('s12rc').textContent;
+  const fallback=()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);
+    ta.select();try{document.execCommand('copy');toast('Receipt copied.');}catch(e){toast('Copy failed; select the text and copy manually.');}
+    document.body.removeChild(ta);};
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>toast('Receipt copied. Post it in your track channel.')).catch(fallback);
+  }else fallback();
+};
+
+
+/* ================= MAP QUIZ (m4) ================= */
+const MQ=[
+ {q:'What is the difference between TCP and UDP?',a:0},
+ {q:'Which track should I choose at 100xEngineers? (one page of track info exists)',a:1},
+ {q:'Where is my order right now?',a:2},
+ {q:'Answer support questions from our 40,000 page policy archive.',a:3}];
+const MQL=['L0 \u00b7 base model','L1 \u00b7 in-context','L2 \u00b7 tool call','L3 \u00b7 RAG'];
+const mqsel={};
+function mqrender(){
+  const el=$('mqlist');el.innerHTML='';
+  MQ.forEach((it,i)=>{
+    const d=document.createElement('div');d.className='rq';
+    d.innerHTML='<div class="qq">'+esc(it.q)+'</div><div class="opts">'+
+      MQL.map((l,o)=>'<button data-mi="'+i+'" data-mo="'+o+'"'+(mqsel[i]===o?' class="sel"':'')+'>'+l+'</button>').join('')+
+      '</div><div class="verdict" id="mqv'+i+'"></div>';
+    el.appendChild(d);});
+  el.querySelectorAll('button[data-mi]').forEach(b=>b.onclick=()=>{mqsel[+b.dataset.mi]=+b.dataset.mo;mqrender();});
+}
+$('mqcheck').onclick=()=>{
+  let right=0,answered=0;
+  MQ.forEach((it,i)=>{
+    const v=$('mqv'+i);v.style.display='block';
+    const sel=mqsel[i];
+    if(sel===undefined){v.textContent='pick a layer';v.style.color='var(--faint)';return;}
+    answered++;
+    const btns=document.querySelectorAll('button[data-mi="'+i+'"]');
+    btns.forEach(b=>{const o=+b.dataset.mo;if(o===it.a)b.classList.add('good');else if(o===sel)b.classList.add('bad');});
+    if(sel===it.a){right++;v.textContent='\u2713 '+MQL[it.a]+' \u00b7 cheapest layer that passes';v.style.color='var(--sage)';}
+    else if(sel>it.a){v.textContent='\u2717 works, but '+MQL[it.a]+' already passes. A layer the eval never demanded is pure cost';v.style.color='var(--amber)';}
+    else{v.textContent='\u2717 too cheap: this bucket cannot be closed at '+MQL[sel]+'. Answer: '+MQL[it.a];v.style.color='var(--miss)';}
+  });
+  window.MQLAST=(answered===MQ.length)?right:null;
+  $('mqscore').textContent=answered<MQ.length?'route every query first':
+    (right===MQ.length?right+'/4 \u00b7 cheapest passing layer, every time':right+'/4 \u00b7 re-check the buckets and try again');
+  if(answered===MQ.length)toast(right===MQ.length?
+    'Perfect routing. Now watch the same decision reappear inside L3, in Exercise 9.':
+    'Diagnosis before purchase: re-read the four buckets and route again.');
+};
+mqrender();
+document.querySelectorAll('[data-goto]').forEach(el=>{el.onclick=()=>goto(+el.dataset.goto);});
+
+/* ================= THEME ================= */
+const THEME_KEY='sage-theme';
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  const dark=t==='dark';
+  $('themeIcon').textContent=dark?'☀':'☾';
+  $('themeLabel').textContent=dark?'Light':'Dark';
+  $('themeBtn').setAttribute('aria-pressed',dark?'false':'true');
+  $('themeBtn').setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');
+  try{localStorage.setItem(THEME_KEY,t);}catch(e){}
+  if(typeof s5map==='function')s5map();
+}
+let savedTheme='dark';
+try{const v=localStorage.getItem(THEME_KEY);if(v==='light'||v==='dark')savedTheme=v;}catch(e){}
+applyTheme(savedTheme);
+$('themeBtn').onclick=()=>{
+  applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+};
+
+/* boot */
+goto(cur);
+s1run();
+</script>
+
+</body>
+</html>

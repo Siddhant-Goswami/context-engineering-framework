@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>100x · Context Engineering to Advanced RAG</title>
+<style>
+  :root{
+    --brand-orange:#FF6B35; --brand-orange-hi:#FF8555;
+    --paper:#000; --card:#1A1A1A; --ink:#FFF; --muted:#A0A0A0; --line:#3D3D3D;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:"Space Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  }
+  @media (prefers-color-scheme: light){
+    :root{--paper:#FFF; --card:#FAFAF9; --ink:#0A0A0A; --muted:#565656; --line:rgba(0,0,0,.14); --brand-orange:#C2461A; --brand-orange-hi:#E0561F;}
+  }
+  *{box-sizing:border-box;margin:0}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.6;
+    min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px}
+  .wrap{max-width:720px;width:100%}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--brand-orange);margin-bottom:10px}
+  h1{font-size:30px;line-height:1.2;letter-spacing:-.01em;margin-bottom:8px}
+  p.lead{color:var(--muted);margin-bottom:28px}
+  .cards{display:grid;gap:14px}
+  a.card{display:block;border:1px solid var(--line);border-radius:12px;background:var(--card);
+    padding:20px 22px;text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s}
+  a.card:hover{border-color:var(--brand-orange);transform:translateY(-2px)}
+  a.card h2{font-size:17px;margin-bottom:4px}
+  a.card p{font-size:13.5px;color:var(--muted)}
+  a.card .arrow{float:right;color:var(--brand-orange);font-family:var(--mono);font-size:13px}
+  .tag{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;
+    border:1px solid var(--line);border-radius:5px;padding:2px 8px;color:var(--muted);margin-bottom:8px}
+  footer{margin-top:28px;font-size:12px;color:var(--muted);font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">100xEngineers</div>
+  <h1>Context Engineering → Advanced RAG</h1>
+  <p class="lead">The lab, and a standalone practice set — both running entirely in your browser on the Sage
+    curriculum corpus. No code, no API keys.</p>
+  <div class="cards">
+    <a class="card" href="./context-engineering-to-advanced-rag.html">
+      <span class="arrow">open →</span>
+      <span class="tag">the full lab</span>
+      <h2>Context Engineering to Advanced RAG</h2>
+      <p>One map, one bridge, twelve hands-on exercises inside Sage's retrieval brain.</p>
+    </a>
+    <a class="card" href="./exercise-11-build-order-lab.html">
+      <span class="arrow">open →</span>
+      <span class="tag">practice set · exercise 11</span>
+      <h2>The Build-Order Game</h2>
+      <p>Problem, game, and solution — reach 85% recall for the smallest spend using interactive coverage sliders.</p>
+    </a>
+  </div>
+  <footer>content@100xengineers.com</footer>
+</div>
+</body>
+</html>

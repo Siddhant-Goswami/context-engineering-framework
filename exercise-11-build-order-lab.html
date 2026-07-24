@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Exercise 11 · The Build-Order Game — Sage Lab</title>
+<style>
+  :root{
+    --brand-orange:#FF6B35; --brand-orange-hi:#FF8555; --brand-orange-dim:#FF9A6B;
+    --brand-black:#000000; --brand-white:#FFFFFF; --brand-gray:#A0A0A0;
+    --dark-1:#1A1A1A;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:"Space Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    --accent-fill:var(--brand-orange); --on-accent:var(--brand-black);
+  }
+  :root, :root[data-theme="dark"]{
+    --paper:var(--brand-black); --card:var(--dark-1); --block:#0D0D0D;
+    --ink:var(--brand-white); --muted:var(--brand-gray); --faint:#6E6E6E;
+    --line:#3D3D3D; --line-strong:#565656;
+    --accent:var(--brand-orange); --accent-hi:var(--brand-orange-hi);
+    --sage:var(--accent);
+    --sage-soft:rgba(255,107,53,.14); --sage-line:rgba(255,107,53,.45);
+    --amber:var(--brand-orange-dim);
+    --hit-bg:rgba(255,107,53,.13);
+    --miss:#D64545; --miss-bg:rgba(214,69,69,.13);
+  }
+  :root[data-theme="light"]{
+    --paper:#FFFFFF; --card:#FAFAF9; --block:#F2F2F0;
+    --ink:#0A0A0A; --muted:#565656; --faint:#8A8A8A;
+    --line:rgba(0,0,0,.14); --line-strong:rgba(0,0,0,.3);
+    --accent:#C2461A; --accent-hi:#E0561F;
+    --sage:var(--accent);
+    --sage-soft:rgba(255,107,53,.12); --sage-line:rgba(194,70,26,.38);
+    --amber:#A8531C;
+    --hit-bg:rgba(255,107,53,.13);
+    --miss:#B3271F; --miss-bg:rgba(179,39,31,.09);
+  }
+  html{color-scheme:dark} html[data-theme="light"]{color-scheme:light}
+  @media (prefers-color-scheme: light){ :root:not([data-theme]){
+    --paper:#FFFFFF; --card:#FAFAF9; --block:#F2F2F0;
+    --ink:#0A0A0A; --muted:#565656; --faint:#8A8A8A;
+    --line:rgba(0,0,0,.14); --line-strong:rgba(0,0,0,.3);
+    --accent:#C2461A; --accent-hi:#E0561F; --sage:var(--accent);
+    --sage-soft:rgba(255,107,53,.12); --sage-line:rgba(194,70,26,.38);
+    --amber:#A8531C; --hit-bg:rgba(255,107,53,.13);
+    --miss:#B3271F; --miss-bg:rgba(179,39,31,.09);} }
+
+  *{box-sizing:border-box;margin:0}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);
+    font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 110px}
+  code{font-family:var(--mono);font-size:.87em;background:var(--sage-soft);border-radius:5px;padding:.06em .35em}
+  h1{font-size:26px;line-height:1.25;letter-spacing:-.01em}
+  h2{font-size:18px;margin-bottom:10px}
+  h3{font-size:15px;margin:14px 0 6px;color:var(--accent)}
+  p{margin:8px 0}
+  .small{font-size:12.5px;color:var(--muted)}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+
+  .topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:8px}
+  .theme-btn{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:20px;
+    padding:5px 14px;font-family:var(--mono);font-size:11px;cursor:pointer}
+  .theme-btn:hover{border-color:var(--accent);color:var(--ink)}
+
+  .stepnav{display:flex;gap:8px;margin:20px 0 26px;flex-wrap:wrap;position:sticky;top:0;z-index:9;
+    background:var(--paper);padding:10px 0;border-bottom:1px solid var(--line)}
+  .stepnav a{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:5px 16px;
+    color:var(--muted);text-decoration:none;font-size:13px;font-weight:600}
+  .stepnav a:hover{border-color:var(--accent);color:var(--ink)}
+  .stepnav a b{color:var(--accent);font-family:var(--mono);font-size:11px;margin-right:6px}
+
+  section{margin-bottom:44px;scroll-margin-top:70px}
+  .card{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:20px 22px;margin-bottom:16px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:860px){.grid2{grid-template-columns:1fr}}
+
+  .fail-line{border-left:3px solid var(--miss);background:var(--miss-bg);border-radius:0 6px 6px 0;
+    padding:8px 12px;margin:12px 0;font-style:italic}
+  .fail-line .fq{color:var(--miss);font-weight:600;font-style:normal}
+  .anchor{border:1px solid var(--sage-line);background:var(--sage-soft);border-radius:6px;
+    padding:10px 14px;margin:14px 0;font-weight:600}
+
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;
+    color:var(--muted);text-align:left;padding:6px 10px;border-bottom:1px solid var(--line-strong)}
+  td{padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  td .tags{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+  .mod{font-family:var(--mono);font-size:10.5px;border:1px solid var(--sage-line);background:var(--sage-soft);
+    border-radius:4px;padding:1px 7px;white-space:nowrap}
+  .scrollx{overflow-x:auto}
+
+  .meter{margin:10px 0}
+  .mlab{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px}
+  .mlab b{font-family:var(--mono)}
+  .mbar{height:12px;border:1px solid var(--line);border-radius:7px;background:var(--block);position:relative;overflow:hidden}
+  .mbar i{display:block;height:100%;background:var(--line-strong);transition:width .25s,background .25s}
+  .mbar .target{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.75}
+  .mbar.overall{height:16px}
+
+  .rung{display:grid;grid-template-columns:1fr 180px 74px;gap:14px;align-items:center;
+    border:1px solid var(--line);border-radius:8px;background:var(--block);padding:10px 14px;margin:8px 0}
+  @media (max-width:640px){.rung{grid-template-columns:1fr 90px;grid-template-rows:auto auto}
+    .rung input[type=range]{grid-column:1/3}}
+  .rung.active{border-color:var(--sage-line);background:var(--sage-soft)}
+  .rung .rn{font-weight:650;font-size:13.5px}
+  .rung .rs{font-size:11.5px;color:var(--muted)}
+  .rung .rv{font-family:var(--mono);font-size:12px;text-align:right;white-space:nowrap}
+  .rung .rv .pct{color:var(--accent);font-weight:700}
+  .rung .rv .rc{display:block;font-size:10.5px;color:var(--muted)}
+  .rung .rv .rc.free{color:var(--sage)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:4px;
+    background:linear-gradient(to right,var(--accent) 0%,var(--accent) var(--fill,0%),var(--line) var(--fill,0%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+    background:var(--ink);border:2px solid var(--accent);margin-top:-6px}
+  input[type=range]::-moz-range-track{height:6px;border-radius:4px;background:var(--line)}
+  input[type=range]::-moz-range-progress{height:6px;border-radius:4px;background:var(--accent)}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--ink);border:2px solid var(--accent)}
+
+  .spend{font-size:14px;margin-top:12px}
+  .spend b{font-family:var(--mono);font-size:17px;color:var(--accent)}
+  .verdict{margin-top:6px;font-size:13px;min-height:20px}
+  .verdict.win{color:var(--sage);font-weight:600}
+  .verdict.warn{color:var(--amber)}
+
+  .pair{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:7px;
+    background:var(--block);padding:8px 12px;margin:7px 0;transition:border-color .25s,background .25s}
+  .pair.pass{border-color:var(--sage-line);background:var(--hit-bg)}
+  .pair .st{font-family:var(--mono);font-size:14px;width:18px;flex:none;color:var(--miss)}
+  .pair.pass .st{color:var(--sage)}
+  .pair .pq{font-size:13px}
+  .pair .pd{font-size:11.5px;color:var(--muted)}
+  .pair .pd b{color:var(--ink);font-weight:600}
+  .pair .need{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+  .pair .kind{font-family:var(--mono);font-size:10px;border:1px solid var(--line);border-radius:4px;
+    padding:0 6px;margin-left:6px;color:var(--muted)}
+  .pcount{font-family:var(--mono);font-size:12px;color:var(--muted);margin:4px 0 2px}
+  .pcount b{color:var(--accent)}
+
+  .pre{font-family:var(--mono);font-size:12px;line-height:1.55;background:var(--block);
+    border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;white-space:pre}
+  .btslabel{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;
+    color:var(--muted);margin:14px 0 6px}
+
+  .btn{border:1px solid var(--line-strong);background:var(--card);color:var(--ink);border-radius:7px;
+    padding:8px 18px;font-family:var(--sans);font-size:13.5px;font-weight:600;cursor:pointer}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--on-accent)}
+  .btn.primary:hover{filter:brightness(1.08)}
+
+  #solution .locked-note{border:1px dashed var(--line-strong);border-radius:10px;padding:26px;text-align:center;color:var(--muted)}
+  #solbody.hidden{display:none}
+  ol.fw{padding-left:22px;margin:10px 0}
+  ol.fw li{margin:7px 0}
+  .verdictbox{border:1px solid var(--sage-line);border-radius:8px;background:var(--sage-soft);padding:12px 16px;margin:12px 0}
+  .wrong{border:1px solid var(--line);border-radius:8px;background:var(--block);padding:12px 16px;margin:12px 0}
+  .wrong h4{color:var(--miss);font-size:13.5px;margin-bottom:4px}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);opacity:0;
+    background:var(--card);border:1px solid var(--sage-line);border-radius:9px;padding:12px 20px;
+    max-width:560px;font-size:13.5px;box-shadow:0 8px 28px -12px rgba(0,0,0,.6);
+    transition:opacity .3s,transform .3s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="topbar">
+  <div>
+    <div class="kicker">Sage Lab · standalone practice set · Exercise 11 of 12</div>
+    <h1>The Build-Order Game</h1>
+    <p class="small">One problem, one game, one solution. Everything below runs on the same 12-document Sage
+      curriculum corpus as the main lab: no code, no API keys, all in this page.</p>
+  </div>
+  <button class="theme-btn" id="themeBtn">theme: dark</button>
+</div>
+
+<div class="stepnav">
+  <a href="#problem"><b>1</b>Problem statement</a>
+  <a href="#game"><b>2</b>The game · sliders</a>
+  <a href="#solution"><b>3</b>Solution</a>
+</div>
+
+<!-- ═══════════════ 1 · PROBLEM STATEMENT ═══════════════ -->
+<section id="problem">
+<div class="card">
+  <h2>1 · Problem statement</h2>
+  <div class="fail-line"><span class="fq">✗ "it seems better"</span> — the sentence that has burned more RAG
+    budgets than any bug.</div>
+
+  <p><strong>Sage</strong> is the student-support bot for the 100x curriculum. Its entire corpus is the
+    12 lecture documents below, spread over three modules. Students ask it questions all day; retrieval decides
+    whether Sage answers from the curriculum or makes something up.</p>
+
+  <div class="scrollx" style="margin:12px 0">
+  <table>
+    <tr><th>#</th><th>document</th><th>module</th><th>tags</th></tr>
+    <tr><td>1</td><td>Retrieval-Augmented Generation</td><td><span class="mod">full-stack</span></td><td class="tags">retrieval · search · grounding · context · knowledge</td></tr>
+    <tr><td>2</td><td>Hallucination &amp; Grounding</td><td><span class="mod">full-stack</span></td><td class="tags">hallucination · grounding · trust · truth</td></tr>
+    <tr><td>3</td><td>Tool-Calling Architecture</td><td><span class="mod">full-stack</span></td><td class="tags">tools · function-calling · integration</td></tr>
+    <tr><td>4</td><td>MCP: Model Context Protocol</td><td><span class="mod">agents</span></td><td class="tags">tools · protocol · integration</td></tr>
+    <tr><td>5</td><td>The ReAct Framework</td><td><span class="mod">agents</span></td><td class="tags">agent · loop · reasoning</td></tr>
+    <tr><td>6</td><td>The AAA Agent Progression</td><td><span class="mod">agents</span></td><td class="tags">agent · automation · workflow · autonomy</td></tr>
+    <tr><td>7</td><td>LoRA Training</td><td><span class="mod">diffusion</span></td><td class="tags">training · custom-model · image</td></tr>
+    <tr><td>8</td><td>Diffusion Models</td><td><span class="mod">diffusion</span></td><td class="tags">image · generation · visual</td></tr>
+    <tr><td>9</td><td>Embeddings</td><td><span class="mod">full-stack</span></td><td class="tags">meaning · vectors · similarity</td></tr>
+    <tr><td>10</td><td>Evals: Golden Pairs</td><td><span class="mod">full-stack</span></td><td class="tags">testing · measurement · quality</td></tr>
+    <tr><td>11</td><td>LLM Fine-Tuning</td><td><span class="mod">full-stack</span></td><td class="tags">training · custom-model · sft</td></tr>
+    <tr><td>12</td><td>The Ship Cycle</td><td><span class="mod">full-stack</span></td><td class="tags">mvp · launch · revenue</td></tr>
+  </table>
+  </div>
+
+  <h3>What the golden set says</h3>
+  <p>You wrote <strong>100 golden pairs</strong> — a real student query plus the one document that should answer
+    it — and classified every pair. The split: <strong>75 keyword-style</strong> queries (the student uses the
+    curriculum's own words: <em>"what is LoRA training?"</em>) and <strong>25 meaning-style</strong> queries (the
+    student's words never appear in the corpus: <em>"why does my bot keep lying to students?"</em> should retrieve
+    <em>Hallucination &amp; Grounding</em>). That split is why overall recall weighs
+    <code>0.75 × keyword + 0.25 × meaning</code>.</p>
+
+  <p>The free floor — full-text search plus module metadata filters, inside the database you already run — was
+    measured against all 100 pairs:</p>
+
+  <div class="pre">floor (FTS + metadata, free)     keyword 88%    meaning 32%    overall recall@6 = 74%</div>
+
+  <h3>The task</h3>
+  <p>Seven techniques from the lab collapse into <strong>five buyable rungs</strong> (two are free, three are
+    paid, priced per 1,000 queries). Your job:</p>
+  <div class="anchor">Get overall recall@6 to ≥ 85% for the smallest possible spend. The failing subset — not
+    a vendor, not a vibe — names what you buy and how much of it.</div>
+  <p class="small">In this version every rung is a <strong>slider, not a switch</strong>: you choose what fraction
+    of query traffic each rung covers, and cost scales with coverage. Partial coverage is legal. That is the
+    whole point.</p>
+</div>
+</section>
+
+<!-- ═══════════════ 2 · THE GAME ═══════════════ -->
+<section id="game">
+<div class="card">
+  <h2>2 · The game — spend wisely</h2>
+  <p class="small">Drag coverage sliders. Watch <em>which bar</em> is bleeding before you spend a rupee.
+    The practice set on the right is 8 live golden pairs from the 100 — each flips ✓ when its subset's recall
+    clears the level that pair needs.</p>
+</div>
+<div class="grid2">
+  <div class="card">
+    <div class="meter"><div class="mlab"><span>keyword-style queries (75 of 100)</span><b id="kwv">88%</b></div>
+      <div class="mbar"><i id="kwb" style="width:88%"></i></div></div>
+    <div class="meter"><div class="mlab"><span>meaning-style queries (25 of 100)</span><b id="semv">32%</b></div>
+      <div class="mbar"><i id="semb" style="width:32%"></i></div></div>
+    <div class="meter"><div class="mlab"><span><strong>overall recall@6</strong> · target 85%</span><b id="allv">74%</b></div>
+      <div class="mbar overall"><i id="allb" style="width:74%"></i><span class="target" style="left:85%"></span></div></div>
+
+    <div id="rungs"></div>
+
+    <div class="spend">spend: <b id="spend">₹0</b> / 1,000 queries</div>
+    <div class="verdict" id="verdict"></div>
+    <div style="margin-top:10px"><button class="btn" id="resetBtn">Reset to the floor</button></div>
+
+    <div class="btslabel">Behind the scenes · what each rung moved</div>
+    <pre class="pre" id="bts"></pre>
+  </div>
+
+  <div class="card">
+    <h2>Practice set · 8 of the 100 golden pairs, live</h2>
+    <div class="pcount"><b id="pc">1</b>/8 pairs currently retrieved in the top 6</div>
+    <div id="pairs"></div>
+    <p class="small" style="margin-top:10px">Note what never happens: no rung is "good" or "bad" in the abstract.
+      A pair passes when the bar <em>it lives on</em> rises. If a rung you paid for flips no pairs, you bought
+      the wrong rung.</p>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════════ 3 · SOLUTION ═══════════════ -->
+<section id="solution">
+<div class="card">
+  <h2>3 · Solution</h2>
+  <div class="locked-note" id="sollock">
+    <p>Play first. The solution means nothing until you have watched a paid rung move the wrong bar.</p>
+    <p style="margin-top:12px"><button class="btn primary" id="revealBtn">Reveal the solution</button></p>
+  </div>
+  <div id="solbody" class="hidden">
+    <h3>Step 1 · Read the split before spending</h3>
+    <p>The floor is not "74% bad". It is <strong>88% healthy</strong> on keyword queries and
+      <strong>32% bleeding</strong> on meaning queries. One number is a grade; the split is a roadmap.
+      The 25 meaning-style pairs are the failing subset, so every rupee must land on the meaning bar.</p>
+
+    <h3>Step 2 · Exhaust the free rungs</h3>
+    <div class="pre">+ contextual passports (100%)    kw 88→92   sem 32→38   overall 78.5   ₹0
++ knowledge graph (100%)         kw 92→94   sem 38→38   overall 80.0   ₹0</div>
+    <p>Passports are a one-time indexing cost, the graph is built from <code>[[wikilinks]]</code> the corpus
+      already has. Six points of overall recall for nothing. Never pay before the free rungs are maxed.</p>
+
+    <h3>Step 3 · The failing bar names the one paid rung</h3>
+    <p>You are at 80, five points short, and the meaning bar sits at 38. Three paid rungs exist:</p>
+    <div class="scrollx"><table>
+      <tr><th>rung</th><th>cost at 100%</th><th>where its gain lands</th><th>verdict</th></tr>
+      <tr><td>Semantic search (embeddings)</td><td>₹40</td><td>meaning +28</td><td><b>buy — it is the meaning bar's rung</b></td></tr>
+      <tr><td>Query rewrite + HyDE</td><td>₹60</td><td>kw +2 · meaning +12</td><td>skip — 1.5× the price for less than half the meaning gain</td></tr>
+      <tr><td>Cross-encoder rerank</td><td>₹120</td><td>kw +4 · meaning +10</td><td>skip — reranking re-orders candidates; the meaning failures never retrieved a candidate to re-order</td></tr>
+    </table></div>
+
+    <h3>Step 4 · The slider insight — buy only the coverage the gap needs</h3>
+    <p>With switches, the answer is semantic at 100% for <strong>₹40</strong> → kw 94, meaning 66,
+      overall <strong>87%</strong>. But the sliders let you ask a sharper question: the gap is 5 overall points,
+      and semantic contributes <code>0.25 × 28 × coverage</code>. So:</p>
+    <div class="pre">need:  0.25 × 28 × coverage ≥ 5   →   coverage ≥ 72%
+buy :  passports 100% (₹0) + graph 100% (₹0) + semantic 72% (≈₹29)
+get :  kw 94   meaning 58   overall 85   —  target hit at ≈₹29 / 1k queries</div>
+    <div class="verdictbox">Minimum build: <strong>free rungs first, then exactly enough of the one rung the
+      failing bar demanded.</strong> ₹29 with sliders, ₹40 with switches — and ₹0 of it on rungs the healthy
+      bar didn't ask for.</div>
+
+    <h3>Step 5 · Why the tempting wrong builds are wrong</h3>
+    <div class="wrong"><h4>✗ Rerank-first (₹120)</h4>
+      <p class="small">kw 92, meaning 42, overall 79.5 — the most expensive rung, still short of target. Rerank
+        polishes the ranking of documents you already fetched; the meaning failures are documents that were
+        never fetched. You paid ₹120 to re-judge an empty room.</p></div>
+    <div class="wrong"><h4>✗ Everything on (₹220)</h4>
+      <p class="small">Overall ~95, target smashed — and you are paying ₹191 more per 1,000 queries than the
+        minimum build, forever, for points nobody asked for. Passing the eval is not the goal; passing it at
+        the smallest standing cost is.</p></div>
+    <div class="wrong"><h4>✗ Query rewrite instead of semantic (₹60)</h4>
+      <p class="small">kw 96, meaning 50, overall 84.5 — so close it hurts, ₹20 dearer than full semantic, and
+        still failing. "Almost, but more expensive" is the signature of buying by plausibility instead of by
+        the failing subset.</p></div>
+
+    <h3>The takeaway</h3>
+    <div class="anchor">The metric isn't a grade; it's the roadmap. The failing subset is the build order —
+      and coverage sliders mean you can buy the roadmap by the metre, not by the kilometre.</div>
+    <p class="small">When you fork Sage for your own corpus, your first deliverable is not code. It is a
+      domain model and 100 golden pairs. Whoever models the domain owns the design.</p>
+  </div>
+</div>
+</section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+
+/* ---------- theme ---------- */
+const root=document.documentElement;
+function applyTheme(t){root.setAttribute('data-theme',t);$('themeBtn').textContent='theme: '+t;
+  try{localStorage.setItem('sage-ex11-theme',t)}catch(e){}}
+applyTheme((()=>{try{return localStorage.getItem('sage-ex11-theme')}catch(e){return null}})()
+  ||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));
+$('themeBtn').onclick=()=>applyTheme(root.getAttribute('data-theme')==='dark'?'light':'dark');
+
+/* ---------- rung model (same numbers as the main lab, made continuous) ---------- */
+const RUNGS=[
+ {id:'passport',n:'Contextual passports',s:'one situating sentence per chunk, at indexing',cost:0,kw:4,sem:6},
+ {id:'graph',n:'Knowledge graph',s:'built free from [[wikilinks]], for relationship queries',cost:0,kw:2,sem:0},
+ {id:'semantic',n:'Semantic search (embeddings)',s:'match meaning, not letters',cost:40,kw:0,sem:28},
+ {id:'rewrite',n:'Query rewrite + HyDE',s:'translate the student into corpus language',cost:60,kw:2,sem:12},
+ {id:'rerank',n:'Cross-encoder rerank',s:'re-judge the top 20, keep 6',cost:120,kw:4,sem:10}];
+const cov={passport:0,graph:0,semantic:0,rewrite:0,rerank:0};
+
+/* ---------- practice set: 8 live golden pairs, Sage curriculum data only ---------- */
+const PAIRS=[
+ {q:'"What is LoRA training?"',doc:'LoRA Training',kind:'keyword',bar:'kw',need:85},
+ {q:'"Explain the ReAct framework loop."',doc:'The ReAct Framework',kind:'keyword',bar:'kw',need:90},
+ {q:'"What does MCP actually solve?"',doc:'MCP: Model Context Protocol',kind:'keyword',bar:'kw',need:93},
+ {q:'"golden pairs recall@k — how do evals work?"',doc:'Evals: Golden Pairs',kind:'keyword',bar:'kw',need:96},
+ {q:'"Why does my bot keep lying to students?"',doc:'Hallucination & Grounding',kind:'meaning',bar:'sem',need:40},
+ {q:'"How do I make it answer from our own notes?"',doc:'Retrieval-Augmented Generation',kind:'meaning',bar:'sem',need:50},
+ {q:'"Can it turn my selfies into professional headshots?"',doc:'LoRA Training',kind:'meaning',bar:'sem',need:58},
+ {q:'"Which words count as close in meaning?"',doc:'Embeddings',kind:'meaning',bar:'sem',need:66}];
+
+/* ---------- render rungs ---------- */
+const rungEl=$('rungs');
+RUNGS.forEach(r=>{
+  const d=document.createElement('div');d.className='rung';d.id='rung-'+r.id;
+  d.innerHTML='<span><span class="rn">'+r.n+'</span><br><span class="rs">'+r.s+'</span></span>'+
+    '<input type="range" min="0" max="100" step="1" value="0" data-r="'+r.id+'" aria-label="'+r.n+' coverage">'+
+    '<span class="rv"><span class="pct" id="pct-'+r.id+'">0%</span>'+
+    '<span class="rc'+(r.cost?'':' free')+'" id="rc-'+r.id+'">'+(r.cost?'₹0/1k q':'free')+'</span></span>';
+  rungEl.appendChild(d);
+});
+rungEl.querySelectorAll('input[type=range]').forEach(i=>{
+  i.addEventListener('input',()=>{cov[i.dataset.r]=+i.value;calc();});
+});
+$('resetBtn').onclick=()=>{
+  RUNGS.forEach(r=>cov[r.id]=0);
+  rungEl.querySelectorAll('input[type=range]').forEach(i=>{i.value=0;});
+  calc();
+};
+
+/* ---------- toast ---------- */
+let toastT=null,won=false;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),6000);}
+
+/* ---------- core calc ---------- */
+function calc(){
+  let kw=88,sem=32,spend=0;
+  const lines=['floor (free)                     kw 88.0   sem 32.0   overall 74.0'];
+  RUNGS.forEach(r=>{
+    const c=cov[r.id]/100;
+    $('pct-'+r.id).textContent=cov[r.id]+'%';
+    const inp=rungEl.querySelector('input[data-r="'+r.id+'"]');
+    inp.style.setProperty('--fill',cov[r.id]+'%');
+    $('rung-'+r.id).classList.toggle('active',c>0);
+    if(r.cost)$('rc-'+r.id).textContent='₹'+Math.round(r.cost*c)+'/1k q';
+    if(c>0){
+      kw=Math.min(97,kw+r.kw*c);sem=Math.min(97,sem+r.sem*c);spend+=r.cost*c;
+      lines.push('+ '+(r.n.toLowerCase()+' ('+cov[r.id]+'%)').padEnd(31)+
+        ' kw '+kw.toFixed(1).padStart(4)+'   sem '+sem.toFixed(1).padStart(4)+
+        '   overall '+(.75*kw+.25*sem).toFixed(1));
+    }
+  });
+  const overall=.75*kw+.25*sem;
+  const kwR=Math.round(kw),semR=Math.round(sem),allR=Math.round(overall*10)/10;
+  $('kwv').textContent=kwR+'%';$('kwb').style.width=kw+'%';
+  $('semv').textContent=semR+'%';$('semb').style.width=sem+'%';
+  $('allv').textContent=allR+'%';$('allb').style.width=overall+'%';
+  $('allb').style.background=overall>=85?'var(--accent-fill)':'var(--line-strong)';
+  $('semb').style.background=sem<50?'var(--miss)':'var(--sage)';
+  $('kwb').style.background='var(--sage)';
+  spend=Math.round(spend);
+  $('spend').textContent='₹'+spend;
+
+  const v=$('verdict');v.className='verdict';
+  if(overall>=85){
+    const noWaste=cov.rewrite===0&&cov.rerank===0&&cov.passport===100&&cov.graph===100;
+    if(noWaste&&spend<=30){
+      v.classList.add('win');
+      v.textContent='✓ target hit at the MINIMUM: free rungs maxed, then only the coverage the gap demanded.';
+      if(!won){won=true;toast('≈₹29. Free rungs first, then exactly enough semantic coverage to close a 5-point gap. That is eval-driven build order, bought by the metre.');}
+    }else if(noWaste){
+      v.classList.add('win');
+      v.textContent='✓ target hit on the right rung. Cheaper still: how much semantic coverage does a 5-point gap actually need?';
+    }else{
+      v.classList.add('win');
+      v.textContent='✓ target hit. Could you get here cheaper? (hint: which bar was actually bleeding, and which rungs move it?)';
+    }
+  }else{
+    v.textContent=overall>=80?'close — look at which bar is still red, and which rung is priced for it':'';
+    v.classList.add('warn');
+  }
+
+  /* practice pairs */
+  let pass=0;
+  PAIRS.forEach((p,i)=>{
+    const val=p.bar==='kw'?kw:sem;
+    const ok=val>=p.need;if(ok)pass++;
+    const el=$('pair-'+i);
+    el.classList.toggle('pass',ok);
+    el.querySelector('.st').textContent=ok?'✓':'✗';
+    el.querySelector('.need').textContent=ok?'retrieved in top 6':
+      ('needs '+(p.bar==='kw'?'keyword':'meaning')+' bar ≥ '+p.need+'%');
+  });
+  $('pc').textContent=pass;
+
+  $('bts').textContent=lines.join('\n')+(lines.length>1?
+    '\n\nread the trace: every rupee should move the bar that was failing.\nif it moved the healthy bar, you bought the wrong rung.':'\nnothing bought yet — drag a slider and watch the split, not the total.');
+}
+
+/* ---------- render pairs ---------- */
+const pairEl=$('pairs');
+PAIRS.forEach((p,i)=>{
+  const d=document.createElement('div');d.className='pair';d.id='pair-'+i;
+  d.innerHTML='<span class="st">✗</span><span><span class="pq">'+p.q+
+    '<span class="kind">'+p.kind+'</span></span><br>'+
+    '<span class="pd">should retrieve → <b>'+p.doc+'</b></span><br>'+
+    '<span class="need"></span></span>';
+  pairEl.appendChild(d);
+});
+
+/* ---------- solution reveal ---------- */
+$('revealBtn').onclick=()=>{
+  $('sollock').style.display='none';
+  $('solbody').classList.remove('hidden');
+};
+
+calc();
+</script>
+</body>
+</html>
